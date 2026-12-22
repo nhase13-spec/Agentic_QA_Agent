@@ -1,0 +1,29 @@
+# Copy to .specify/domains/{id}.yml — one file per QA domain (team, product area, or "general").
+
+id: general
+display_name: General product QA
+
+# Prefixes for generated scenario and case ids (customize per team)
+scenario_prefixes:
+  - TC-
+  - NEG-
+  - EDGE-
+
+# Optional: skill names that supply team-specific checklists or test-management export
+extensions:
+  checklist_skill: ""
+  test_management_skill: ""
+  # Post-merge / Resolved fix verification (separate skill pack; UAQA does not embed its logic)
+  resolved_validation_skill: ""
+
+platform_matrix_default:
+  - web
+  - desktop
+
+required_tools:
+  - id: user-atlassian-mcp
+    purpose: Issue tracker and wiki (read)
+    required: false
+  - id: user-figma
+    purpose: UX design read via Figma MCP
+    required: false

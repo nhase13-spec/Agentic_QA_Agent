@@ -1,0 +1,14 @@
+# Example: copy to your-team.yml and tune. Shows bridge to post-fix validation.
+id: issues-validation
+display_name: Issues fix verification handoff
+scenario_prefixes:
+  - TC-
+  - NEG-
+extensions:
+  checklist_skill: ""
+  test_management_skill: ""
+  resolved_validation_skill: agentic-issues-validation
+platform_matrix_default:
+  - windows
+  - mac
+required_tools: []

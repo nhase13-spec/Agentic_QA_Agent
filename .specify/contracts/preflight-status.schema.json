@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Preflight Status",
+  "type": "object",
+  "required": ["ready", "domain", "tools"],
+  "properties": {
+    "ready": { "type": "boolean" },
+    "domain": { "type": "string" },
+    "profile_path": { "type": "string" },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "required", "connected"],
+        "properties": {
+          "id": { "type": "string" },
+          "required": { "type": "boolean" },
+          "connected": { "type": "boolean" },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "optional_skills_missing": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

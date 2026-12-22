@@ -1,0 +1,50 @@
+schema_version: "1.0"
+workflow:
+  id: universal-qa
+  name: Universal Agentic QA (SDD)
+  version: "1.0.0"
+  description: >
+    Specification-driven QA for any product: requirements, UX, code impact,
+    test design, traceability, regression analysis, execution, and agentic-AI testing.
+
+inputs:
+  work_item:
+    type: string
+    required: false
+    prompt: "Issue key, spec folder name, or short feature description"
+  domain:
+    type: string
+    required: false
+    prompt: "Domain id from .specify/domains/*.yml (default from init-options or general)"
+
+phases:
+  - id: intake
+    skills: [uaqa-intake]
+    gate: g0_preflight
+  - id: analyze
+    skills: [uaqa-analyze]
+  - id: sources
+    skills: [uaqa-sources]
+    gate: g1_sources
+  - id: review
+    skills: [uaqa-review]
+  - id: plan
+    skills: [uaqa-plan]
+    gate: g2_plan
+  - id: checklist
+    skills: [uaqa-checklist]
+    gate: g3_coverage
+  - id: regression
+    skills: [uaqa-regression]
+  - id: agentic
+    skills: [uaqa-agentic]
+    optional: true
+  - id: run
+    skills: [uaqa-run]
+    gate: g5_execution
+  - id: investigate
+    skills: [uaqa-investigate]
+    optional: true
+  - id: signoff
+    skills: [uaqa-signoff]
+    gate: g6_signoff

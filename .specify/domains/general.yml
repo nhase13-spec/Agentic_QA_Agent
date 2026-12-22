@@ -1,0 +1,14 @@
+id: general
+display_name: General product QA
+scenario_prefixes:
+  - TC-
+  - NEG-
+  - EDGE-
+extensions:
+  checklist_skill: ""
+  test_management_skill: ""
+  resolved_validation_skill: ""
+platform_matrix_default:
+  - web
+  - desktop
+required_tools: []

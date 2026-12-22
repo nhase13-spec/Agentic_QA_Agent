@@ -1,0 +1,46 @@
+---
+name: uaqa-intake
+description: >-
+  Step 1 Universal Agentic QA — preflight MCP tools, define scope in spec.md, optional
+  Figma UX review. Use for /uaqa-intake or uaqa intake preflight scope figma.
+---
+
+## User Input
+
+```text
+$ARGUMENTS
+```
+
+Parts: `--only PRE` | `INT` | `FIG` (comma-separated). Default: all in order.
+
+Read `.cursor/skills/uaqa-common/references/safety-and-profile.md` first.
+
+## PRE — Check tools
+
+1. Resolve paths; load `.specify/domains/{domain}.yml` → `required_tools`.
+2. For each tool id, probe with `GetDynamicTools` `{ "namespace": "<id>" }` (connected if tools list non-empty).
+3. Write `{FEATURE_DIR}/preflight/status.json`: `ready` is true iff every `required: true` tool is connected.
+4. If not ready: print fix steps and **stop** (G0).
+
+## INT — Define scope
+
+1. Require `ready: true`.
+2. If folder empty: `setup_qa_feature.py` with `--ticket` or `--name` from arguments.
+3. Gather work item (if key in profile pattern): issue tracker MCP **read only**; fill `spec.md` from template.
+4. Phase: from `kickoff.json` if present; else ask runner A (spec), B (PR open), C (merged). PR status overrides lagging issue status when both exist.
+5. Write `checklists/requirements-quality.md` (completeness: stories, FR, SC, design links, acceptance format).
+6. Never create/edit issues without explicit approval (drafts only per `external-writes.md`).
+
+## FIG — Figma / UX (optional)
+
+Skip when runner says API-only or no design URL.
+
+1. Read Figma URL from `spec.md` or ticket. Use `user-figma` MCP (`get_figma_data`); read `$3/figma-use/SKILL.md` for file/node rules when needed.
+2. List UX surfaces: labels, flows, states, errors, a11y notes → `design/ux-inventory.md`.
+3. Compare to existing product behavior using code/wiki/runner screenshots only with evidence ids in `evidence/ledger.json`.
+4. Open inconsistencies → `design/ux-findings.json`; **ask runner** to follow design, follow product, or escalate.
+5. UI test points → `design/ux-test-points.json` for checklist stage.
+
+## Completion report
+
+Paths, G0 status, phase, readiness for `/uaqa-analyze`.

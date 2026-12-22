@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UAQA Feature Metadata",
+  "type": "object",
+  "required": ["workflow", "domain", "feature_dir"],
+  "properties": {
+    "workflow": { "type": "string", "const": "universal-qa" },
+    "domain": { "type": "string" },
+    "feature_dir": { "type": "string" },
+    "work_item_key": { "type": "string" },
+    "phase": { "enum": ["A", "B", "C"] },
+    "created_at": { "type": "string" },
+    "updated_at": { "type": "string" }
+  }
+}

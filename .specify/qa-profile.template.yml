@@ -1,0 +1,49 @@
+# Copy to qa-profile.yml and customize per repository or team.
+# Skills load this file from .specify/qa-profile.yml at the project root.
+
+schema_version: "1.0"
+
+project:
+  display_name: "My Product"
+  # Primary code repository (for PR/diff analysis); optional if not code-backed.
+  repository_url: ""
+
+integrations:
+  issue_tracker:
+    kind: jira # jira | linear | github_issues | none
+    browse_url_template: "https://your-host/browse/{key}" # {key} replaced
+    project_keys: [] # empty = any key matching key_pattern
+    key_pattern: "^[A-Z][A-Z0-9]+-\\d+$"
+  wiki:
+    kind: confluence # confluence | none
+    base_url: ""
+  design:
+    kind: figma # figma | none
+    # Figma MCP namespace in Cursor (see GetDynamicTools)
+    mcp_namespace: user-figma
+  vcs:
+    kind: github # github | gitlab | none
+    # Prefer gh CLI or MCP; no tokens in this file.
+
+# Top-level keys (used by scripts/python/common.py minimal YAML reader)
+feature_root: "specs"
+feature_numbering: sequential # sequential | timestamp
+evidence_dir_name: evidence
+assets_dir_name: assets
+
+# Skill invoked after UAQA sign-off for Resolved / build verification (e.g. agentic-issues-validation).
+# Domain file extensions.resolved_validation_skill overrides this when set.
+bridge_after_signoff_skill: ""
+
+workflows:
+  default: universal-qa
+
+gates:
+  # Names only; enforcement is in skills + qa_flow.py hints
+  g0_preflight: "Tools connected and profile valid"
+  g1_sources: "Sources gathered; differences resolved"
+  g2_plan: "Test plan and RTM draft complete"
+  g3_coverage: "Scenarios and cases cite requirements"
+  g4_automation: "Automation artifacts reviewed"
+  g5_execution: "Execution evidence triaged"
+  g6_signoff: "Sign-off package complete"

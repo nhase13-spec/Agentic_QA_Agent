@@ -1,0 +1,7 @@
+.specify/feature.json
+.specify/qa-profile.yml
+specs/
+*.pyc
+__pycache__/
+.env
+.env.*

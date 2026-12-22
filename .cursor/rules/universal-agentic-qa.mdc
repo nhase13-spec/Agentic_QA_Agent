@@ -1,0 +1,11 @@
+---
+description: Universal Agentic QA — load orchestrator principles when doing QA or test design in this repo
+alwaysApply: true
+---
+
+When performing QA, test planning, traceability, or SDD validation in this workspace:
+
+1. Follow `AGENTS.md` and `.specify/constitution.md`.
+2. Prefer skills `uaqa-*` under `.cursor/skills/` over ad-hoc workflows.
+3. Resolve project settings from `.specify/qa-profile.yml` and domain YAML — never hardcode product or org names.
+4. External systems are read-only unless the user explicitly approves writes.

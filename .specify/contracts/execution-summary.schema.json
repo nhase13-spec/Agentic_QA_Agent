@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UAQA Execution Summary",
+  "type": "object",
+  "required": ["schema_version", "build", "results"],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "build": { "type": "string" },
+    "environment": { "type": "string" },
+    "started_at": { "type": "string" },
+    "finished_at": { "type": "string" },
+    "rollup_outcome": {
+      "description": "Neutral outcome vocabulary (aligns with post-fix validation workflows; not product-specific labels)",
+      "enum": ["PASS", "FAIL", "PARTIAL", "WAITING", "DEFERRED", "NEEDS_HUMAN", "NOT_RUN"]
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["case_id", "outcome"],
+        "properties": {
+          "case_id": { "type": "string" },
+          "outcome": {
+            "enum": ["PASS", "FAIL", "BLOCKED", "SKIP", "WAITING", "DEFERRED", "NEEDS_HUMAN"]
+          },
+          "legacy_status": {
+            "description": "Optional mirror: pass|fail|blocked|skip",
+            "type": "string"
+          },
+          "evidence": { "type": "array", "items": { "type": "string" } },
+          "notes": { "type": "string" }
+        }
+      }
+    }
+  }
+}
