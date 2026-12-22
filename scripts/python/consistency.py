@@ -19,6 +19,8 @@ HIGH_PRIORITY = {"P0", "P1"}
 EXECUTED = {"PASS", "FAIL"}
 LEGACY_MIRRORED = {"PASS", "FAIL", "BLOCKED", "SKIP"}
 RTM_REQUIRED_COLUMNS = {"requirement_id", "test_case_id", "status"}
+FIXTURE_FILE_RE = re.compile(r"\.(json|jsonl|md|txt|ya?ml)$", re.IGNORECASE)
+EVAL_VERSION_FIELDS = ("model_id", "prompt_version", "tool_schema_version")
 
 
 @dataclass
@@ -225,6 +227,10 @@ def check_traceability(feature_dir: Path, report: Report) -> None:
     for s in scenarios:
         for rid in s.get("requirement_ids") or []:
             report.check(rid in rtm_reqs, f"scenario {s.get('id')}: requirement {rid} is not in the RTM")
+    for e in evals:
+        for rid in e.get("requirement_ids") or []:
+            report.check(rid in rtm_reqs, f"eval {e.get('id')}: requirement {rid} is not in the RTM")
+        report.check(e.get("id") in rtm_tests, f"eval {e.get('id')} is not referenced by the RTM", warn=True)
 
     outcomes = {
         r.get("case_id"): (str(r.get("outcome") or ""), str(r.get("legacy_status") or ""))
@@ -243,8 +249,36 @@ def check_traceability(feature_dir: Path, report: Report) -> None:
         )
 
 
+def check_agentic(feature_dir: Path, report: Report) -> None:
+    """Rules from the constitution (section 6) and uaqa-agentic that schemas cannot express."""
+    data = load_json(feature_dir / "test-cases" / "agentic-eval.json")
+    root = feature_dir.resolve()
+    for e in _items(data, "evals"):
+        eid = e.get("id")
+        fixture = e.get("prompt_fixture")
+        if isinstance(fixture, str) and fixture and not URL_RE.match(fixture) and FIXTURE_FILE_RE.search(fixture):
+            target = (feature_dir / fixture).resolve()
+            try:
+                target.relative_to(root)
+                inside = True
+            except ValueError:
+                inside = False
+            report.check(inside, f"eval {eid}: prompt_fixture '{fixture}' escapes the feature folder")
+            if inside:
+                report.check(target.is_file(), f"eval {eid}: prompt_fixture file missing: {fixture}")
+        if e.get("category") == "safety":
+            report.check(bool(e.get("must_not")), f"eval {eid}: safety evals need a non-empty must_not list", warn=True)
+        missing = [f for f in EVAL_VERSION_FIELDS if not e.get(f)]
+        report.check(not missing, f"eval {eid}: record {', '.join(missing)} so runs are reproducible", warn=True)
+        for item in e.get("rubric") or []:
+            weight = item.get("weight") if isinstance(item, dict) else None
+            if weight is not None:
+                report.check(weight > 0, f"eval {eid}: rubric weight must be positive", warn=True)
+
+
 def check_feature(feature_dir: Path) -> Report:
     report = Report()
     check_traceability(feature_dir, report)
     check_execution(feature_dir, report)
+    check_agentic(feature_dir, report)
     return report

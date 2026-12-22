@@ -9,8 +9,8 @@ description: >-
 
 ## Outline
 
-1. `py -3 scripts/python/check_prerequisites.py --paths-only --json` → `FEATURE_DIR`.
-2. `py -3 scripts/python/qa_flow.py next --json`.
+1. `python3 scripts/python/check_prerequisites.py --paths-only --json` → `FEATURE_DIR`.
+2. `python3 scripts/python/qa_flow.py next --json`.
 3. Present the stage table (done / pending) and explain the suggested skill in one paragraph.
 4. Offer: run suggested skill, pick another, or re-run a stage.
 

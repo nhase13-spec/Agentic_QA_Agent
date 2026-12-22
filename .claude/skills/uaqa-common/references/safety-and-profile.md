@@ -2,7 +2,7 @@
 
 ## Load configuration (every skill)
 
-1. Resolve `REPO_ROOT` via `py -3 scripts/python/check_prerequisites.py --paths-only --json`.
+1. Resolve `REPO_ROOT` via `python3 scripts/python/check_prerequisites.py --paths-only --json`.
 2. Read `.specify/qa-profile.yml` if present; else `.specify/qa-profile.template.yml` for defaults only (tell the runner to copy the template).
 3. Load domain: `args.domain` → `feature.json` → `.specify/init-options.json` → ask runner to pick from `.specify/domains/*.yml` (never invent a domain).
 
@@ -23,10 +23,10 @@
 
 Do not run intake or later stages if `{FEATURE_DIR}/preflight/status.json` has `"ready": false` for required tools in the active domain file.
 
-## Script invocation (Windows / cross-platform)
+## Script invocation
 
 ```text
-py -3 scripts/python/<script>.py [args]
+python3 scripts/python/<script>.py [args]
 ```
 
-Use `python3` on macOS/Linux when `py` is unavailable.
+Examples use `python3`. On Windows use `py -3` (or `python`) instead.

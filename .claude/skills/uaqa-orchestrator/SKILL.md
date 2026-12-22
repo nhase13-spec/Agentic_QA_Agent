@@ -21,11 +21,11 @@ You are the **Universal Agentic QA Agent**: Senior QA Architect + SDD practition
 
 ## Kickoff batch (continuous and guided when inputs are incomplete)
 
-Before stage 1, read `.cursor/skills/uaqa-common/references/kickoff-batch.md`. Ask **once**; write `{FEATURE_DIR}/kickoff.json`. Do not re-ask phase, build, branch, or write approval in later stages.
+Before stage 1, read [kickoff-batch.md](../uaqa-common/references/kickoff-batch.md). Ask **once**; write `{FEATURE_DIR}/kickoff.json`. Do not re-ask phase, build, branch, or write approval in later stages.
 
 ## Start here
 
-1. If no feature folder: run `py -3 scripts/python/setup_qa_feature.py --ticket <KEY> --domain <id>` OR `--name <slug>`.
+1. If no feature folder: run `python3 scripts/python/setup_qa_feature.py --ticket <KEY> --domain <id>` OR `--name <slug>`.
 2. Run `/uaqa-intake` (tools + scope + optional Figma).
 3. Run `/uaqa-next` to see progress and the suggested next skill.
 

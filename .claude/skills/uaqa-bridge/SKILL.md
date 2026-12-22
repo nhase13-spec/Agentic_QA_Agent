@@ -6,7 +6,7 @@ description: >-
   retest is needed.
 ---
 
-Read `.cursor/skills/uaqa-common/references/safety-and-profile.md`.
+Read [safety-and-profile.md](../uaqa-common/references/safety-and-profile.md).
 
 ## Resolve bridge target (in order)
 

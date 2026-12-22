@@ -7,7 +7,7 @@ scenario_prefixes:
 extensions:
   checklist_skill: ""
   test_management_skill: ""
-  # Installed separately in ~/.cursor/skills/ or .cursor/skills/
+  # Installed separately as a skill in a folder your tool reads (.claude/skills/, .github/skills/, .cursor/skills/, .agents/skills/)
   resolved_validation_skill: ""
 platform_matrix_default:
   - web

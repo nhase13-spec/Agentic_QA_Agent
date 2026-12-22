@@ -22,7 +22,7 @@ These principles govern every QA workflow in this repository. They are product-a
 
 ## 4. Human gates for irreversible or high-impact decisions
 
-- Scope, risk acceptance, difference resolution, and sign-off require runner confirmation (`AskQuestion` when available).
+- Scope, risk acceptance, difference resolution, and sign-off require runner confirmation (use your platform's structured-question tool when available, otherwise ask in chat).
 - Automation suggests; the runner decides on taxonomy, phase, and release posture.
 
 ## 5. Risk-first, breadth-second

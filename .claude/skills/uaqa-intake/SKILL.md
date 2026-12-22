@@ -13,12 +13,12 @@ $ARGUMENTS
 
 Parts: `--only PRE` | `INT` | `FIG` (comma-separated). Default: all in order.
 
-Read `.cursor/skills/uaqa-common/references/safety-and-profile.md` first.
+Read [safety-and-profile.md](../uaqa-common/references/safety-and-profile.md) first.
 
 ## PRE — Check tools
 
 1. Resolve paths; load `.specify/domains/{domain}.yml` → `required_tools`.
-2. For each tool id, probe with `GetDynamicTools` `{ "namespace": "<id>" }` (connected if tools list non-empty).
+2. For each tool id, check whether that MCP server or connector is available in this session; it is connected if it exposes at least one tool. How to list them depends on the platform (Cursor: `GetDynamicTools` with `{ "namespace": "<id>" }`; Claude Code: `/mcp`; Copilot: the tools picker). If the platform cannot list tools, ask the runner and record the answer in `notes`.
 3. Write `{FEATURE_DIR}/preflight/status.json`: `ready` is true iff every `required: true` tool is connected.
 4. If not ready: print fix steps and **stop** (G0).
 

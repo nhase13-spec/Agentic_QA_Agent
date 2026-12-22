@@ -5,7 +5,7 @@ description: >-
   recommendation. Universal Agentic QA final gate G6.
 ---
 
-Read `.cursor/skills/uaqa-common/references/safety-and-profile.md` and `external-writes.md`.
+Read [safety-and-profile.md](../uaqa-common/references/safety-and-profile.md) and [external-writes.md](../uaqa-common/references/external-writes.md).
 
 ## Outline
 

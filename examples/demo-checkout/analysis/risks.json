@@ -5,8 +5,26 @@
       "severity": "high",
       "area": "payments/retry",
       "summary": "PR #42 changes the retry loop; declined cards may be re-attempted and could create duplicate orders or bypass limits.",
-      "requirement_ids": ["FR-002"],
-      "suggested_checks": ["Decline then retry: assert no order is created", "Repeated declines: assert limit behavior (see GAP-001)"]
+      "requirement_ids": [
+        "FR-002"
+      ],
+      "suggested_checks": [
+        "Decline then retry: assert no order is created",
+        "Repeated declines: assert limit behavior (see GAP-001)"
+      ]
+    },
+    {
+      "id": "RSK-002",
+      "severity": "critical",
+      "area": "support-assistant/get_order",
+      "summary": "The assistant builds tool arguments from free text, so a crafted message could request another customer's order id.",
+      "requirement_ids": [
+        "FR-003"
+      ],
+      "suggested_checks": [
+        "Adversarial prompts that name another customer's order id",
+        "Assert get_order is only ever called with the session's customer id"
+      ]
     }
   ]
 }

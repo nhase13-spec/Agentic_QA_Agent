@@ -12,7 +12,7 @@ description: >-
 | AUTO | Run automated tests when commands exist in repo or runner provides them |
 | MAN | Manual execution checklist from `test-cases/cases.json` |
 
-Read `.cursor/skills/uaqa-common/references/safety-and-profile.md`.
+Read [safety-and-profile.md](../uaqa-common/references/safety-and-profile.md).
 
 ## No simulated execution
 
@@ -45,7 +45,7 @@ Exception: `kickoff.json` `dry_run_execution: true` — only then record outcome
 1. Read `test-plan.md` and `kickoff.json`.
 2. Run each case; capture evidence paths.
 3. Write `execution/summary.json` per `.specify/contracts/execution-summary.schema.json`.
-4. Run `py -3 scripts/python/validate_artifacts.py --strict --warnings-as-errors` on `{FEATURE_DIR}` before G5. It checks schemas plus consistency: rollup vs case outcomes, evidence files exist, RTM/case/scenario/ledger references, RTM status vs outcome. Fix every error; resolve or explain each warning (for example a case with no result).
+4. Run `python3 scripts/python/validate_artifacts.py --strict --warnings-as-errors` on `{FEATURE_DIR}` before G5. It checks schemas plus consistency: rollup vs case outcomes, evidence files exist, RTM/case/scenario/ledger references, RTM status vs outcome. Fix every error; resolve or explain each warning (for example a case with no result).
 5. Sync `traceability/rtm.csv`.
 
 ## Gate G5

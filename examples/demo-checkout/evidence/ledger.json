@@ -1,7 +1,32 @@
 {
   "entries": [
-    { "id": "E-001", "source": "spec.md", "locator": "spec.md#FR-001", "excerpt": "A valid card checkout creates exactly one order", "read_at": "2026-12-22T12:05:00+00:00" },
-    { "id": "E-002", "source": "spec.md", "locator": "spec.md#FR-002", "excerpt": "A declined card returns error code PAY-402", "read_at": "2026-12-22T12:06:00+00:00" },
-    { "id": "E-003", "source": "pull request", "locator": "PR #42 diff, payments/retry.py", "excerpt": "Retry loop now re-attempts declined cards", "read_at": "2026-12-22T12:20:00+00:00" }
+    {
+      "id": "E-001",
+      "source": "spec.md",
+      "locator": "spec.md#FR-001",
+      "excerpt": "A valid card checkout creates exactly one order",
+      "read_at": "2026-12-22T12:05:00+00:00"
+    },
+    {
+      "id": "E-002",
+      "source": "spec.md",
+      "locator": "spec.md#FR-002",
+      "excerpt": "A declined card returns error code PAY-402",
+      "read_at": "2026-12-22T12:06:00+00:00"
+    },
+    {
+      "id": "E-003",
+      "source": "pull request",
+      "locator": "PR #42 diff, payments/retry.py",
+      "excerpt": "Retry loop now re-attempts declined cards",
+      "read_at": "2026-12-22T12:20:00+00:00"
+    },
+    {
+      "id": "E-004",
+      "source": "spec.md",
+      "locator": "spec.md#FR-003",
+      "excerpt": "never reveals another customer's order",
+      "read_at": "2026-12-22T12:25:00+00:00"
+    }
   ]
 }

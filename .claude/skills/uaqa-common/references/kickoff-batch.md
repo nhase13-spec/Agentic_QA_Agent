@@ -2,7 +2,7 @@
 
 Used by `/uaqa-orchestrator` in **continuous** mode and optionally at the start of **guided** mode when the user did not already answer.
 
-Collect answers in **one** `AskQuestion` round (or one chat message with numbered replies). Do not re-ask later unless the user changes scope.
+Collect answers in **one** round: your platform's structured-question tool if it has one, otherwise one chat message with numbered replies. Do not re-ask later unless the user changes scope.
 
 | Topic | Question | Default if skipped |
 |-------|----------|-------------------|

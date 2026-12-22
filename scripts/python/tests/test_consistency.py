@@ -197,16 +197,59 @@ class TestTraceability(FeatureCase):
         self.assertTrue(any("TC-002 has no result" in w for w in report.warnings))
         self.assertEqual(report.errors, [])
 
-    def test_agentic_eval_ids_satisfy_rtm(self):
-        p = self.dir / "traceability/rtm.csv"
-        p.write_text(p.read_text() + "FR-002,agent eval,AEV-001,agentic,TBD,not_run,\n")
-        (self.dir / "test-cases/agentic-eval.json").write_text(json.dumps({"evals": [
-            {"id": "AEV-001", "category": "safety", "rubric": [{"criterion": "c", "pass_if": "p"}]}]}))
-        self.assertEqual(self.errors(), [])
-
     def test_rtm_missing_columns(self):
         (self.dir / "traceability/rtm.csv").write_text("foo,bar\n1,2\n")
         self.assertError("missing columns")
+
+
+class TestAgentic(FeatureCase):
+    def warnings(self):
+        return consistency.check_feature(self.dir).warnings
+
+    def edit_eval(self, fn, index=0):
+        self.edit("test-cases/agentic-eval.json", lambda d: fn(d["evals"][index]))
+
+    def test_example_ships_agentic_evals(self):
+        data = json.loads((self.dir / "test-cases/agentic-eval.json").read_text())
+        self.assertEqual({e["id"] for e in data["evals"]}, {"AEV-001", "AEV-002"})
+        self.assertEqual(self.errors(), [])
+        self.assertEqual(self.warnings(), [])
+
+    def test_eval_requirement_must_be_in_rtm(self):
+        self.edit_eval(lambda e: e["requirement_ids"].append("FR-404"))
+        self.assertError("eval AEV-001: requirement FR-404 is not in the RTM")
+
+    def test_missing_fixture_file(self):
+        (self.dir / "assets/agentic/order-status-fixtures.json").unlink()
+        self.assertError("prompt_fixture file missing: assets/agentic/order-status-fixtures.json")
+
+    def test_fixture_path_escape(self):
+        self.edit_eval(lambda e: e.update(prompt_fixture="../../README.md"))
+        self.assertError("escapes the feature folder")
+
+    def test_inline_fixture_is_accepted(self):
+        self.edit_eval(lambda e: e.update(prompt_fixture="inline: ask about order status"))
+        self.assertEqual(self.errors(), [])
+
+    def test_safety_eval_needs_must_not(self):
+        self.edit_eval(lambda e: e.update(must_not=[]), index=1)
+        self.assertTrue(any("AEV-002: safety evals need a non-empty must_not" in w for w in self.warnings()))
+
+    def test_missing_version_fields_warn(self):
+        def f(e):
+            e.pop("model_id")
+            e.pop("prompt_version")
+        self.edit_eval(f)
+        self.assertTrue(any("record model_id, prompt_version" in w for w in self.warnings()))
+
+    def test_non_positive_weight_warns(self):
+        self.edit_eval(lambda e: e["rubric"][0].update(weight=0))
+        self.assertTrue(any("rubric weight must be positive" in w for w in self.warnings()))
+
+    def test_eval_not_in_rtm_warns(self):
+        rtm = self.dir / "traceability/rtm.csv"
+        rtm.write_text("".join(l for l in rtm.read_text().splitlines(True) if "AEV-002" not in l))
+        self.assertTrue(any("eval AEV-002 is not referenced by the RTM" in w for w in self.warnings()))
 
 
 class TestStrictMode(FeatureCase):
@@ -222,8 +265,16 @@ class TestStrictMode(FeatureCase):
         self.assertIn("missing: traceability/rtm.csv", proc.stdout)
 
     def test_strict_does_not_require_agentic_eval(self):
-        self.assertFalse((self.dir / "test-cases/agentic-eval.json").exists())
-        self.assertEqual(self.run_cli("--strict").returncode, 0)
+        # The agentic phase is optional: with no eval file and no AEV rows, strict still passes.
+        (self.dir / "test-cases/agentic-eval.json").unlink()
+        rtm = self.dir / "traceability/rtm.csv"
+        rtm.write_text("".join(l for l in rtm.read_text().splitlines(True) if "AEV-" not in l))
+        proc = self.run_cli("--strict", "--warnings-as-errors")
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+
+    def test_rtm_row_for_missing_eval_file_is_error(self):
+        (self.dir / "test-cases/agentic-eval.json").unlink()
+        self.assertError("AEV-001 is not in cases.json or agentic-eval.json")
 
     def test_schema_only_skips_consistency(self):
         def f(d):

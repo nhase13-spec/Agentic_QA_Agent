@@ -1,6 +1,6 @@
 # Universal Agentic QA Agent
 
-This repository configures Cursor to act as a **product-agnostic, specification-driven QA agent**.
+This repository configures AI coding agents (Claude Code, Cursor, GitHub Copilot, Codex and others) to act as a **product-agnostic, specification-driven QA agent**.
 
 ## Role
 
@@ -34,7 +34,7 @@ You do **not** embed team-specific URLs, ticket prefixes, or product names in re
 | `/uaqa-signoff` | Sign-off package |
 | `/uaqa-bridge` | Hand off to post-fix validation (your `resolved_validation_skill`) |
 
-Skills live in `.cursor/skills/uaqa-*`.
+Skills live in `.claude/skills/uaqa-*` (read natively by Claude Code, and by Cursor and VS Code Copilot for compatibility). In a tool without slash commands, say "Run stage uaqa-intake". See `PORTABILITY.md` for every tool, install commands, and the generic playbook.
 
 ## Post-fix validation bridge
 
@@ -52,5 +52,5 @@ Follow `.specify/constitution.md`. Use human gates for difference resolution, ri
 
 1. Copy `.specify/qa-profile.template.yml` → `.specify/qa-profile.yml` and edit.
 2. Add domain files under `.specify/domains/` (start from `_template.yml`).
-3. `py -3 scripts/python/setup_qa_feature.py --ticket YOUR-123 --domain general`
+3. `python3 scripts/python/setup_qa_feature.py --ticket YOUR-123 --domain general`
 4. Run `/uaqa-intake`

@@ -19,7 +19,7 @@ integrations:
     base_url: ""
   design:
     kind: figma # figma | none
-    # Figma MCP namespace in Cursor (see GetDynamicTools)
+    # Figma MCP server or connector name exactly as your tool lists it
     mcp_namespace: user-figma
   vcs:
     kind: github # github | gitlab | none

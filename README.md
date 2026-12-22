@@ -1,8 +1,8 @@
-# Universal Agentic QA Agent for Cursor
+# Universal Agentic QA Agent
 
 ## What it is
 
-A **prompt and skill pack** for Cursor (and similar agents), not a standalone executable service. Fourteen `uaqa-*` skills, a constitution, YAML profiles/domains, JSON schemas, and Python helpers (~500 lines) define a **spec-driven QA pipeline**: intake → gaps → sources → review → plan/RTM → cases → regression → agentic evals → run → investigate → sign-off → optional bridge to a **post-fix validation** skill you install separately.
+A **prompt and skill pack** for Claude Code, Cursor, GitHub Copilot, Codex and other agents, not a standalone executable service. Fourteen `uaqa-*` skills, a constitution, YAML profiles/domains, JSON schemas, and Python helpers (~500 lines) define a **spec-driven QA pipeline**: intake → gaps → sources → review → plan/RTM → cases → regression → agentic evals → run → investigate → sign-off → optional bridge to a **post-fix validation** skill you install separately.
 
 The LLM follows the markdown instructions; Python handles paths, progress (`qa_flow.py`), and schema validation (`validate_artifacts.py`).
 
@@ -38,7 +38,7 @@ python3 scripts/python/setup_qa_feature.py --name my-feature --domain general
 
 Windows: use `py -3` instead of `python3` if needed.
 
-In Cursor Agent chat:
+In Claude Code or Cursor Agent chat (in Copilot, say "Run stage uaqa-orchestrator"):
 
 ```text
 /uaqa-orchestrator
@@ -49,17 +49,26 @@ Progress: `/uaqa-next`
 
 ## Example outputs
 
-See **`examples/demo-checkout/`** for static sample JSON (validates in CI).
+See **`examples/demo-checkout/`** for a complete sample feature, including an agentic eval (validated in CI with `--strict`).
 
-Live work stays under **`specs/`** (gitignored) so ticket data is not pushed by default. For an audit trail, archive `signoff/package.md`, `signoff/metadata.json`, and `execution/summary.json` to your wiki, artifact store, or a non-ignored path such as `examples/<release>/` when sign-off completes.
+Live work stays under **`specs/`** (gitignored) so ticket data is not pushed by default. For an audit trail, archive `signoff/package.md`, `signoff/metadata.json`, and `execution/summary.json` to your wiki, artifact store, or a dedicated, non-ignored folder such as `audit/<release>/` (keep it separate from `examples/`) when sign-off completes.
 
 ## Portability
 
-| Environment | Notes |
-|-------------|--------|
-| **Cursor** | Skills in `.cursor/skills/`; rules in `.cursor/rules/`; uses `GetDynamicTools` / `AskQuestion` when available |
-| **Claude Code** | Symlink or copy skills to `.claude/skills/` (same `SKILL.md` layout) |
-| **Scripts** | `python3` / `py -3`; paths use forward slashes in JSON |
+One copy of the skills lives in `.claude/skills/`, which Claude Code reads natively and Cursor and VS Code Copilot load for compatibility. Details, install commands, and the generic playbook are in **[PORTABILITY.md](PORTABILITY.md)**.
+
+| Environment | Skills | Instructions |
+|-------------|--------|--------------|
+| **Claude Code** | `.claude/skills/` | `CLAUDE.md` |
+| **Cursor** | `.claude/skills/` (or install to `.cursor/skills/`) | `.cursor/rules/`, `AGENTS.md` |
+| **GitHub Copilot** | `.claude/skills/` (or install to `.github/skills/`) | `.github/copilot-instructions.md` |
+| **Codex** | install to `.agents/skills/` | `AGENTS.md` |
+| **Anything else** | none | attach `docs/generic-playbook.md` |
+
+```bash
+python3 scripts/python/install_skills.py --target claude,copilot --with-runtime --project-root /path/to/project
+python3 scripts/python/build_playbook.py --check
+```
 
 ## Per-team customization
 
@@ -88,7 +97,7 @@ python3 -m unittest discover -s scripts/python/tests -v
 
 ## CI
 
-GitHub Actions runs unit tests and validates `examples/demo-checkout` on push to `main`.
+GitHub Actions runs unit tests, validates `examples/demo-checkout` with `--strict --warnings-as-errors`, and checks that `docs/generic-playbook.md` is current.
 
 ## License
 

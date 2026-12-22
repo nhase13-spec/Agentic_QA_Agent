@@ -40,6 +40,22 @@ def load_yaml(path: Path) -> dict:
     return data
 
 
+def load_yaml_text(text: str) -> dict:
+    """Parse a YAML mapping from a string (used for SKILL.md frontmatter)."""
+    try:
+        import yaml
+    except ImportError as exc:  # pragma: no cover
+        raise SystemExit(
+            "PyYAML is required. Run: pip install -r scripts/python/requirements.txt"
+        ) from exc
+    data = yaml.safe_load(text)
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        raise ValueError("Expected a YAML mapping")
+    return data
+
+
 def load_domain(root: Path, domain_id: str) -> dict:
     path = root / ".specify" / "domains" / f"{domain_id}.yml"
     if not path.is_file():

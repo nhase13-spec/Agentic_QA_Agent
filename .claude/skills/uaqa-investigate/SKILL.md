@@ -5,7 +5,7 @@ description: >-
   repro steps. Universal Agentic QA investigate triage.
 ---
 
-Read `.cursor/skills/uaqa-common/references/safety-and-profile.md` and `external-writes.md`.
+Read [safety-and-profile.md](../uaqa-common/references/safety-and-profile.md) and [external-writes.md](../uaqa-common/references/external-writes.md).
 
 ## Outline
 

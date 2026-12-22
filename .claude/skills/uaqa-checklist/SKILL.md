@@ -17,7 +17,7 @@ Prefix scenarios with domain `scenario_prefixes` (default `TC-`, `NEG-`, `EDGE-`
 ## SCN — Scenarios
 
 1. Cover every P1 user story + risks + UX test points + gap mitigations.
-2. Validate: `py -3 scripts/python/validate_artifacts.py --feature-dir {FEATURE_DIR}` after writing JSON (fix schema errors before continuing).
+2. Validate: `python3 scripts/python/validate_artifacts.py --feature-dir {FEATURE_DIR}` after writing JSON (fix schema errors before continuing).
 3. Each scenario lists `requirement_ids` and `evidence_ids`.
 
 ## CASES — Detailed cases

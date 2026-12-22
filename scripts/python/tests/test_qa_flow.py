@@ -8,7 +8,6 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 REPO = SCRIPTS.parents[1]
@@ -91,51 +90,47 @@ class TestQaFlowSuggest(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         payload = json.loads(proc.stdout)
-        self.assertEqual(payload["suggested_skill"], "uaqa-sources")
-        pending = [r["stage"] for r in payload["stages"] if not r["done"]]
-        self.assertIn("sources", pending)
-        self.assertIn("signoff", pending)
+        first_pending = next(r for r in payload["stages"] if not r["done"])
+        self.assertEqual(payload["suggested_skill"], first_pending["skill"])
+        self.assertIn(payload["suggested_skill"], {skill for _, skill, _, _ in qa_flow.STAGES})
+        # The example stops before sign-off, so sign-off is always pending.
+        self.assertIn("signoff", [r["stage"] for r in payload["stages"] if not r["done"]])
 
 
 class TestSetupThenFlow(unittest.TestCase):
-    """setup_qa_feature leaves spec stage pending; flow suggests INT after PRE."""
+    """Run the real scripts in a throwaway copy of the repo (no mocks, no sys.path changes).
+
+    repo_root() resolves from the script's own location, so copying the scripts
+    into the temp tree makes them operate on that tree.
+    """
+
+    def _run(self, work: Path, script: str, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(work / "scripts" / "python" / script), *args],
+            cwd=str(work), capture_output=True, text=True, check=False,
+        )
 
     def test_fresh_setup_spec_pending(self):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp) / "work"
-            shutil.copytree(REPO / ".specify", work / ".specify")
-            (work / ".specify" / "domains").mkdir(exist_ok=True)
-            shutil.copy(REPO / ".specify" / "domains" / "general.yml", work / ".specify" / "domains" / "general.yml")
-            scripts = work / "scripts" / "python"
-            scripts.mkdir(parents=True)
-            for name in ("common.py", "setup_qa_feature.py", "qa_flow.py"):
-                shutil.copy(REPO / "scripts" / "python" / name, scripts / name)
+            shutil.copytree(REPO / ".specify", work / ".specify", ignore=shutil.ignore_patterns("feature.json", "qa-profile.yml"))
+            shutil.copytree(REPO / "scripts" / "python", work / "scripts" / "python",
+                            ignore=shutil.ignore_patterns("tests", "__pycache__"))
 
-            sys.path.insert(0, str(scripts))
-            import importlib
-
-            import common as common_mod
-
-            argv = ["setup_qa_feature.py", "--name", "flow-test", "--domain", "general"]
-            with mock.patch.object(common_mod, "repo_root", return_value=work), mock.patch.object(
-                sys, "argv", argv
-            ):
-                setup_mod = importlib.import_module("setup_qa_feature")
-                rc = setup_mod.main()
-            self.assertEqual(rc, 0)
-            specs = work / "specs"
-            feat = next(p for p in specs.iterdir() if p.is_dir())
+            proc = self._run(work, "setup_qa_feature.py", "--name", "flow-test", "--domain", "general")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            feat = next(p for p in (work / "specs").iterdir() if p.is_dir())
             intake = json.loads((feat / "checklists" / "intake-complete.json").read_text())
             self.assertFalse(intake["complete"])
-            self.assertEqual(
-                qa_flow.suggest(qa_flow.status_for(feat)),
-                "uaqa-intake --only PRE",
-            )
+
+            def next_skill() -> str:
+                out = self._run(work, "qa_flow.py", "next", "--json")
+                self.assertEqual(out.returncode, 0, out.stderr)
+                return json.loads(out.stdout)["suggested_skill"]
+
+            self.assertEqual(next_skill(), "uaqa-intake --only PRE")
             _write_artifact(feat, "preflight/status.json")
-            self.assertEqual(
-                qa_flow.suggest(qa_flow.status_for(feat)),
-                "uaqa-intake --only INT",
-            )
+            self.assertEqual(next_skill(), "uaqa-intake --only INT")
 
 
 if __name__ == "__main__":
