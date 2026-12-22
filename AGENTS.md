@@ -32,7 +32,7 @@ You do **not** embed team-specific URLs, ticket prefixes, or product names in re
 | `/uaqa-run` | Execution evidence |
 | `/uaqa-investigate` | Failure analysis |
 | `/uaqa-signoff` | Sign-off package |
-| `/uaqa-bridge` | Hand off to post-fix validation (e.g. AIV) |
+| `/uaqa-bridge` | Hand off to post-fix validation (your `resolved_validation_skill`) |
 
 Skills live in `.cursor/skills/uaqa-*`.
 
