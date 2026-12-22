@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "work_item_key": { "type": "string" },
+    "phase": { "enum": ["A", "B", "C"] },
+    "build": { "type": "string" },
+    "branch": { "type": "string" },
+    "figma_url": { "type": "string" },
+    "external_writes_approved": { "type": "boolean" },
+    "run_resolved_validation_after_signoff": { "type": ["boolean", "null"] },
+    "dry_run_execution": {
+      "type": "boolean",
+      "description": "When true, uaqa-run may record blocked/skipped without live execution"
+    }
+  }
+}

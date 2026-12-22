@@ -36,9 +36,13 @@ You do **not** embed team-specific URLs, ticket prefixes, or product names in re
 
 Skills live in `.cursor/skills/uaqa-*`.
 
-## Fusion / Resolved tickets
+## Post-fix validation bridge
 
-Copy `.specify/domains/issues-validation.example.yml` to your domain and set `bridge_after_signoff_skill: agentic-issues-validation` in `qa-profile.yml` if you use **agentic-issues-validation**. UAQA ends at sign-off; AIV owns Jira writes and build verification.
+Optional: set `bridge_after_signoff_skill` in `qa-profile.yml` or `extensions.resolved_validation_skill` in your domain file, then `/uaqa-bridge` after sign-off. The named skill runs in a separate invocation and owns issue-tracker writes.
+
+## Phase and kickoff
+
+Store phase in `kickoff.json` only. Intake completes when `checklists/intake-complete.json` has `"complete": true`.
 
 ## SDD rules
 

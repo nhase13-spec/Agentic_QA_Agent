@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["risks"],
+  "properties": {
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "severity", "area"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^RSK-" },
+          "severity": { "enum": ["low", "medium", "high", "critical"] },
+          "area": { "type": "string" },
+          "summary": { "type": "string" },
+          "requirement_ids": { "type": "array", "items": { "type": "string" } },
+          "suggested_checks": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

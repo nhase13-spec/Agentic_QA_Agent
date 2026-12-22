@@ -2,7 +2,7 @@ schema_version: "1.0"
 workflow:
   id: universal-qa
   name: Universal Agentic QA (SDD)
-  version: "1.0.0"
+  version: "1.1.0"
   description: >
     Specification-driven QA for any product: requirements, UX, code impact,
     test design, traceability, regression analysis, execution, and agentic-AI testing.
@@ -16,6 +16,8 @@ inputs:
     type: string
     required: false
     prompt: "Domain id from .specify/domains/*.yml (default from init-options or general)"
+
+# Phase of work (A/B/C) is authoritative in kickoff.json when present.
 
 phases:
   - id: intake
@@ -39,6 +41,7 @@ phases:
   - id: agentic
     skills: [uaqa-agentic]
     optional: true
+    gate: g4_automation
   - id: run
     skills: [uaqa-run]
     gate: g5_execution
@@ -48,3 +51,6 @@ phases:
   - id: signoff
     skills: [uaqa-signoff]
     gate: g6_signoff
+  - id: bridge
+    skills: [uaqa-bridge]
+    optional: true

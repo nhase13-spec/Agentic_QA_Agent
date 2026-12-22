@@ -1,8 +1,8 @@
 ---
 name: uaqa-run
 description: >-
-  Execute or simulate test runs, record results in execution folder, update RTM status.
-  Universal Agentic QA — test execution evidence.
+  Execute test runs with real evidence; record results in execution folder, update RTM.
+  Universal Agentic QA — test execution evidence. Do not fabricate pass/fail without running.
 ---
 
 ## Parts
@@ -14,56 +14,44 @@ description: >-
 
 Read `.cursor/skills/uaqa-common/references/safety-and-profile.md`.
 
-## Neutral outcomes
+## No simulated execution
 
-Use **outcome** values aligned with post-fix validation (product-agnostic, not `AIV-*` labels):
+Do **not** mark PASS/FAIL from speculation. Each PASS/FAIL requires evidence under `execution/evidence/` (log, screenshot, CI link, or runner attestation in chat recorded in `notes`).
+
+Exception: `kickoff.json` `dry_run_execution: true` — only then record outcomes SKIP or BLOCKED with reason; never PASS/FAIL.
+
+## Neutral outcomes
 
 | outcome | Meaning |
 |---------|---------|
-| PASS | Met expected result |
+| PASS | Met expected result (evidence linked) |
 | FAIL | Did not meet expected |
-| BLOCKED | Could not run (env, data, access) |
+| BLOCKED | Could not run |
 | SKIP | Out of scope this cycle |
-| WAITING | Fix/build not ready (same semantics as operational validation) |
-| DEFERRED | Explicitly deferred by runner |
+| WAITING | Fix/build not ready |
+| DEFERRED | Deferred by runner |
 | NEEDS_HUMAN | Tool failed or judgment required |
 
-Map legacy `pass`/`fail` to PASS/FAIL in `legacy_status` if needed.
+## Rollup rules (`rollup_outcome`)
+
+1. Any P0/P1 **FAIL** → `FAIL`.
+2. Any P0/P1 **BLOCKED** → `BLOCKED` (or `FAIL` if runner treats blocked as failure).
+3. Only P2+ failures → `PARTIAL`.
+4. All executed cases **PASS** → `PASS`.
+5. **WAITING** / **DEFERRED** only when declared in kickoff or case `notes`.
 
 ## Outline
 
-1. Read `test-plan.md` environment and `kickoff.json` build/branch when present.
-2. For each case: run or guide runner; capture logs/screenshots under `execution/evidence/`.
-3. Write `execution/summary.json` per `.specify/contracts/execution-summary.schema.json`:
-
-```json
-{
-  "schema_version": "1.0",
-  "build": "",
-  "environment": "",
-  "started_at": "",
-  "finished_at": "",
-  "rollup_outcome": "PASS",
-  "results": [
-    {
-      "case_id": "TC-001",
-      "outcome": "PASS",
-      "legacy_status": "pass",
-      "evidence": [],
-      "notes": ""
-    }
-  ]
-}
-```
-
-4. Set `rollup_outcome`: FAIL if any P0/P1 case FAIL; PARTIAL if only lower priority failures; WAITING/DEFERRED only when runner declared in kickoff.
-5. Sync `traceability/rtm.csv` status column (use outcome or pass/fail for spreadsheets).
-6. Failures → `/uaqa-investigate`.
+1. Read `test-plan.md` and `kickoff.json`.
+2. Run each case; capture evidence paths.
+3. Write `execution/summary.json` per `.specify/contracts/execution-summary.schema.json`.
+4. Run `py -3 scripts/python/validate_artifacts.py` on `{FEATURE_DIR}` before G5.
+5. Sync `traceability/rtm.csv`.
 
 ## Gate G5
 
-Runner reviewed failures; blockers documented; retest list explicit.
+Runner reviewed failures; blockers documented.
 
 ## Safety
 
-Do not run destructive tests on production without explicit approval.
+No destructive tests on production without explicit approval.

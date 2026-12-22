@@ -29,13 +29,14 @@ Read `.cursor/skills/uaqa-common/references/safety-and-profile.md` first.
 3. Gather work item (if key in profile pattern): issue tracker MCP **read only**; fill `spec.md` from template.
 4. Phase: from `kickoff.json` if present; else ask runner A (spec), B (PR open), C (merged). PR status overrides lagging issue status when both exist.
 5. Write `checklists/requirements-quality.md` (completeness: stories, FR, SC, design links, acceptance format).
-6. Never create/edit issues without explicit approval (drafts only per `external-writes.md`).
+6. Write `checklists/intake-complete.json`: `{"complete": true, "completed_at": "<iso>"}` — required for progress (`qa_flow.py`).
+7. Never create/edit issues without explicit approval (drafts only per `external-writes.md`).
 
 ## FIG — Figma / UX (optional)
 
 Skip when runner says API-only or no design URL.
 
-1. Read Figma URL from `spec.md` or ticket. Use `user-figma` MCP (`get_figma_data`); read `$3/figma-use/SKILL.md` for file/node rules when needed.
+1. Read Figma URL from `spec.md` or ticket. Use the Figma MCP namespace from `qa-profile.yml` (`integrations.design.mcp_namespace`) and `get_figma_data` (or your server's equivalent).
 2. List UX surfaces: labels, flows, states, errors, a11y notes → `design/ux-inventory.md`.
 3. Compare to existing product behavior using code/wiki/runner screenshots only with evidence ids in `evidence/ledger.json`.
 4. Open inconsistencies → `design/ux-findings.json`; **ask runner** to follow design, follow product, or escalate.

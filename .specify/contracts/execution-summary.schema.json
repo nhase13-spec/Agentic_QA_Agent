@@ -10,8 +10,8 @@
     "started_at": { "type": "string" },
     "finished_at": { "type": "string" },
     "rollup_outcome": {
-      "description": "Neutral outcome vocabulary (aligns with post-fix validation workflows; not product-specific labels)",
-      "enum": ["PASS", "FAIL", "PARTIAL", "WAITING", "DEFERRED", "NEEDS_HUMAN", "NOT_RUN"]
+      "description": "Derived from case outcomes; BLOCKED on any P0/P1 forces FAIL unless every P0/P1 is SKIP/DEFERRED",
+      "enum": ["PASS", "FAIL", "PARTIAL", "BLOCKED", "WAITING", "DEFERRED", "NEEDS_HUMAN", "NOT_RUN"]
     },
     "results": {
       "type": "array",

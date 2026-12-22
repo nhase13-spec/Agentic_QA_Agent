@@ -24,7 +24,8 @@ Record answers in `{FEATURE_DIR}/kickoff.json`:
   "branch": "",
   "figma_url": "",
   "external_writes_approved": false,
-  "run_resolved_validation_after_signoff": null
+  "run_resolved_validation_after_signoff": null,
+  "dry_run_execution": false
 }
 ```
 

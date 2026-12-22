@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["entries"],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "source", "locator", "read_at"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^E-" },
+          "source": { "type": "string" },
+          "locator": { "type": "string" },
+          "excerpt": { "type": "string" },
+          "read_at": { "type": "string" }
+        }
+      }
+    }
+  }
+}

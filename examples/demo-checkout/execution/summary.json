@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "build": "2026.12.1",
+  "environment": "staging",
+  "started_at": "2026-12-22T14:00:00+00:00",
+  "finished_at": "2026-12-22T14:30:00+00:00",
+  "rollup_outcome": "PARTIAL",
+  "results": [
+    {
+      "case_id": "TC-001",
+      "outcome": "PASS",
+      "legacy_status": "pass",
+      "evidence": ["execution/evidence/tc-001.log"],
+      "notes": ""
+    }
+  ]
+}

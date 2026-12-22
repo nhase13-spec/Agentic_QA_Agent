@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["cases"],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "steps", "requirement_ids", "priority"],
+        "properties": {
+          "id": { "type": "string" },
+          "scenario_id": { "type": "string" },
+          "title": { "type": "string" },
+          "preconditions": { "type": "array", "items": { "type": "string" } },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["action", "expected"],
+              "properties": {
+                "action": { "type": "string" },
+                "expected": { "type": "string" }
+              }
+            }
+          },
+          "requirement_ids": { "type": "array", "items": { "type": "string" } },
+          "priority": { "enum": ["P0", "P1", "P2", "P3"] },
+          "automation": { "type": "string" }
+        }
+      }
+    }
+  }
+}

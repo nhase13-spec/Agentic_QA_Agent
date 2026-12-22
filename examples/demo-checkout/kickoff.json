@@ -1,0 +1,10 @@
+{
+  "work_item_key": "PROJ-2048",
+  "phase": "B",
+  "build": "2026.12.1",
+  "branch": "feature/checkout-v2",
+  "figma_url": "",
+  "external_writes_approved": false,
+  "run_resolved_validation_after_signoff": false,
+  "dry_run_execution": false
+}

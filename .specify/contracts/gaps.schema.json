@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["gaps"],
+  "properties": {
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "severity", "topic"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^GAP-" },
+          "severity": { "enum": ["low", "medium", "high", "critical"] },
+          "topic": { "type": "string" },
+          "recommendation": { "type": "string" },
+          "status": { "enum": ["open", "accepted", "closed"] }
+        }
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "summary"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^CNF-" },
+          "sources": { "type": "array", "items": { "type": "string" } },
+          "summary": { "type": "string" }
+        }
+      }
+    }
+  }
+}

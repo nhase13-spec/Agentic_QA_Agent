@@ -1,0 +1,14 @@
+{
+  "scenarios": [
+    {
+      "id": "TC-001",
+      "title": "Successful card checkout",
+      "priority": "P1",
+      "requirement_ids": ["FR-001"],
+      "evidence_ids": ["E-001"],
+      "type": "happy",
+      "automated": false,
+      "status": "ready"
+    }
+  ]
+}

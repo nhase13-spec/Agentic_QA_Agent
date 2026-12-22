@@ -1,0 +1,12 @@
+{
+  "gaps": [
+    {
+      "id": "GAP-001",
+      "severity": "medium",
+      "topic": "Rate limit on failed payments",
+      "recommendation": "Add SC or error code table in spec",
+      "status": "open"
+    }
+  ],
+  "conflicts": []
+}

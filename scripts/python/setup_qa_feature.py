@@ -13,7 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (  # noqa: E402
     feature_root_dir,
     next_sequential_prefix,
+    relativize_to_repo,
     repo_root,
+    safe_feature_folder_name,
     utc_now_iso,
 )
 
@@ -33,11 +35,15 @@ def main() -> int:
     root = repo_root()
     feature_root = feature_root_dir(root)
 
-    if args.ticket:
-        folder_name = args.ticket
-    else:
-        prefix = next_sequential_prefix(feature_root)
-        folder_name = f"{prefix}-{slugify(args.name or 'feature')}"
+    try:
+        if args.ticket:
+            folder_name = safe_feature_folder_name(args.ticket)
+        else:
+            prefix = next_sequential_prefix(feature_root)
+            folder_name = f"{prefix}-{slugify(args.name or 'feature')}"
+    except ValueError as err:
+        print(json.dumps({"error": str(err)}), file=sys.stderr)
+        return 1
 
     feature_dir = (feature_root / folder_name).resolve()
     feature_dir.mkdir(parents=True, exist_ok=True)
@@ -50,17 +56,15 @@ def main() -> int:
     meta = {
         "workflow": "universal-qa",
         "domain": args.domain,
-        "feature_dir": str(feature_dir.relative_to(root)).replace("\\", "/"),
+        "feature_dir": relativize_to_repo(root, feature_dir),
         "work_item_key": args.ticket or "",
-        "phase": "A",
         "created_at": utc_now_iso(),
         "updated_at": utc_now_iso(),
     }
     (feature_dir / "feature.json").write_text(
         json.dumps(meta, indent=2) + "\n", encoding="utf-8"
     )
-    # Point active feature at repo .specify/feature.json for scripts
-    (root / ".specify/feature.json").write_text(
+    (root / ".specify" / "feature.json").write_text(
         json.dumps({"feature_dir": meta["feature_dir"]}, indent=2) + "\n",
         encoding="utf-8",
     )
@@ -78,6 +82,13 @@ def main() -> int:
         "signoff",
     ):
         (feature_dir / sub).mkdir(exist_ok=True)
+
+    intake_flag = feature_dir / "checklists" / "intake-complete.json"
+    if not intake_flag.exists():
+        intake_flag.write_text(
+            json.dumps({"complete": False, "reason": "template spec only"}, indent=2) + "\n",
+            encoding="utf-8",
+        )
 
     print(json.dumps({"FEATURE_DIR": str(feature_dir), "feature_json": meta}, indent=2))
     return 0

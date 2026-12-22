@@ -1,12 +1,16 @@
 # Universal Agentic QA Agent for Cursor
 
-An **SDD (specification-driven)** QA skill pack and artifact layout you can drop into any repository. It generalizes patterns from enterprise speckit QA workflows without hardcoding a single product or organization.
+## What it is
+
+A **prompt and skill pack** for Cursor (and similar agents), not a standalone executable service. Fourteen `uaqa-*` skills, a constitution, YAML profiles/domains, JSON schemas, and Python helpers (~500 lines) define a **spec-driven QA pipeline**: intake → gaps → sources → review → plan/RTM → cases → regression → agentic evals → run → investigate → sign-off → optional bridge to a **post-fix validation** skill you install separately.
+
+The LLM follows the markdown instructions; Python handles paths, progress (`qa_flow.py`), and schema validation (`validate_artifacts.py`).
 
 ## Capabilities
 
 | Capability | Skill | Primary artifacts |
 |------------|--------|-------------------|
-| Tool preflight & scope | `uaqa-intake` | `preflight/status.json`, `spec.md` |
+| Tool preflight & scope | `uaqa-intake` | `preflight/status.json`, `checklists/intake-complete.json` |
 | Figma / UX review | `uaqa-intake --only FIG` | `design/ux-*.json` |
 | Requirement gap analysis | `uaqa-analyze` | `analysis/gaps.json` |
 | Multi-source requirements | `uaqa-sources` | `sources/parsed.json` |
@@ -22,65 +26,67 @@ An **SDD (specification-driven)** QA skill pack and artifact layout you can drop
 
 ## Quick start
 
-```powershell
-cd D:\AI\Agentic_QA_Agent
-copy .specify\qa-profile.template.yml .specify\qa-profile.yml
-# Edit qa-profile.yml for your Jira host, Figma MCP namespace, etc.
+```bash
+git clone https://github.com/nhase13-spec/Agentic_QA_Agent.git
+cd Agentic_QA_Agent
+pip install -r scripts/python/requirements.txt
+cp .specify/qa-profile.template.yml .specify/qa-profile.yml
+# edit qa-profile.yml
 
-py -3 scripts\python\setup_qa_feature.py --name my-feature --domain general
+python3 scripts/python/setup_qa_feature.py --name my-feature --domain general
 ```
 
-Open this folder in Cursor, then chat:
+Windows: use `py -3` instead of `python3` if needed.
+
+In Cursor Agent chat:
 
 ```text
 /uaqa-orchestrator
 PROJ-123 validation for the payments API — Phase B, PR #42
 ```
 
-Progress anytime:
+Progress: `/uaqa-next`
 
-```text
-/uaqa-next
-```
+## Example outputs
 
-## Project layout
+See **`examples/demo-checkout/`** for static sample JSON (validates in CI).
 
-```text
-.specify/           # Constitution, profile, domains, templates, workflows
-.cursor/skills/     # uaqa-* Agent Skills (version with this repo)
-scripts/python/     # Path resolution, feature bootstrap, flow helper
-specs/              # Per-feature QA folders (created at runtime)
-```
+Live work stays under **`specs/`** (gitignored) so ticket data is not pushed by default. Copy finished packages to `examples/` or your wiki if you need versioned audit trails.
+
+## Portability
+
+| Environment | Notes |
+|-------------|--------|
+| **Cursor** | Skills in `.cursor/skills/`; rules in `.cursor/rules/`; uses `GetDynamicTools` / `AskQuestion` when available |
+| **Claude Code** | Symlink or copy skills to `.claude/skills/` (same `SKILL.md` layout) |
+| **Scripts** | `python3` / `py -3`; paths use forward slashes in JSON |
 
 ## Per-team customization
 
 | File | Purpose |
 |------|---------|
-| `.specify/qa-profile.yml` | Issue tracker URLs, feature paths, gate names |
-| `.specify/domains/*.yml` | Required MCP tools, scenario prefixes, platforms |
-| `.specify/domains/_template.yml` | Copy for new domains |
+| `.specify/qa-profile.yml` | Issue tracker URLs, Figma MCP namespace, `bridge_after_signoff_skill` |
+| `.specify/domains/*.yml` | `required_tools`, `scenario_prefixes`, `extensions.resolved_validation_skill` |
 
-No skill files should be edited for a new product — only YAML and optional extension skills referenced from domain `extensions`.
+**Phase A/B/C** is authoritative in **`kickoff.json`** (not duplicated in `feature.json`).
 
-### Bridge to agentic-issues-validation
+### Post-fix validation bridge
 
-1. In `qa-profile.yml`: `bridge_after_signoff_skill: agentic-issues-validation`
-2. Or in your domain YAML: `extensions.resolved_validation_skill: agentic-issues-validation` (see `domains/issues-validation.example.yml`)
-3. Run UAQA through `/uaqa-signoff`, then `/uaqa-bridge` — it writes `signoff/bridge-handoff.md` and tells you how to invoke AIV.
-
-Execution results use neutral outcomes (`PASS`, `FAIL`, `WAITING`, …) in `execution/summary.json` (see `.specify/contracts/execution-summary.schema.json`). Jira comments still follow AIV's rules when you run that skill.
-
-## Relationship to Fusion speckit QA
-
-If you use **fusion-qa-speckit**, keep that pack for Fusion-specific scripts (Xray, Fusion MCP, workspace sync). This repository is the **portable core**: same SDD gates and artifacts, neutral naming, minimal Python deps.
+Set `bridge_after_signoff_skill` or `extensions.resolved_validation_skill` to the skill **name** you already installed (e.g. your org's issues-validation pack). UAQA ends at sign-off; that skill owns tracker writes.
 
 ## Scripts
 
-```powershell
-py -3 scripts\python\check_prerequisites.py --paths-only --json
-py -3 scripts\python\qa_flow.py next --json
+```bash
+python3 scripts/python/check_prerequisites.py --paths-only --json
+python3 scripts/python/qa_flow.py next --json
+python3 scripts/python/validate_artifacts.py --feature-dir specs/001-my-feature
+python3 -m unittest discover -s scripts/python/tests -v
 ```
+
+## CI
+
+GitHub Actions runs unit tests and validates `examples/demo-checkout` on push to `main`.
 
 ## License
 
-Use and adapt within your organization; constitution and templates are intentionally unencumbered for internal forks.
+[MIT](LICENSE)

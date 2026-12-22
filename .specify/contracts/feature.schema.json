@@ -8,7 +8,6 @@
     "domain": { "type": "string" },
     "feature_dir": { "type": "string" },
     "work_item_key": { "type": "string" },
-    "phase": { "enum": ["A", "B", "C"] },
     "created_at": { "type": "string" },
     "updated_at": { "type": "string" }
   }
