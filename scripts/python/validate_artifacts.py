@@ -26,8 +26,9 @@ ARTIFACT_MAP = {
     "execution/agentic/results.json": "agentic-results.schema.json",
 }
 
-# Optional workflow phases: --strict does not require these.
-OPTIONAL_FOR_STRICT = {"test-cases/agentic-eval.json"}
+# Optional workflow phases: --strict does not require these. The agentic results file is
+# required only when agentic-eval.json exists (checked explicitly below).
+OPTIONAL_FOR_STRICT = {"test-cases/agentic-eval.json", "execution/agentic/results.json"}
 # Non-JSON files that --strict also requires.
 STRICT_EXTRA_FILES = ["traceability/rtm.csv"]
 

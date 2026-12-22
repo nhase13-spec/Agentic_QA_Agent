@@ -8,7 +8,7 @@ The `uaqa-*` skills use the open Agent Skills format (a folder with a `SKILL.md`
 |------|-------------------|------------------|----------------|
 | Claude Code | `.claude/skills/` (native) | `CLAUDE.md` (imports `AGENTS.md`) | `/uaqa-orchestrator`, `/uaqa-next`, `/uaqa-intake`, ... |
 | Cursor | `.cursor/skills/`, `.agents/skills/` (native); `.claude/skills/` (compatibility) | `.cursor/rules/universal-agentic-qa.mdc`, `AGENTS.md` | `/uaqa-...` or ask in Agent chat |
-| GitHub Copilot (VS Code, CLI, cloud agent) | `.github/skills/` (native); `.claude/skills/`, `.agents/skills/` | `.github/copilot-instructions.md`, optional `.github/prompts/uaqa-stages.prompt.md`, `AGENTS.md` | Ask in chat: "Run stage uaqa-intake" (slash prompt unverified) |
+| GitHub Copilot (VS Code, CLI, cloud agent) | `.github/skills/` (native); `.claude/skills/`, `.agents/skills/` | `.github/copilot-instructions.md`, optional `.github/prompts/uaqa-stages.prompt.md`, `AGENTS.md` | VS Code chat: `/uaqa-intake` (skills appear as slash commands); elsewhere ask: "Run stage uaqa-intake" |
 | Codex | `.agents/skills/` | `AGENTS.md` | Ask in chat |
 | Any other assistant | none needed | paste or attach `docs/generic-playbook.md` | "Run stage uaqa-intake for PROJ-123" |
 
@@ -60,7 +60,7 @@ Cursor and VS Code Copilot read `.claude/skills/` as well as their own folder. I
 
 ## Known limits
 
-- Slash commands for skills are confirmed for Claude Code. In Cursor and Copilot, invoking by name in chat works, and the slash form depends on your version.
+- Slash commands for skills are documented for Claude Code and for VS Code Copilot chat. For Cursor, Copilot CLI, and the Copilot cloud agent, invoke by name in chat; the slash form depends on your version.
 - `$ARGUMENTS` in `uaqa-intake` is substituted by tools that support it. Elsewhere, the assistant treats the text after the stage name as the input.
 - The helper scripts are optional conveniences. Without them, follow Appendix E of the playbook to see which file proves each stage is done.
 - Agentic eval results live in **`execution/agentic/results.json`**, not in `execution/summary.json` (case ids only). When `test-cases/agentic-eval.json` exists, strict validation requires the agentic results file.

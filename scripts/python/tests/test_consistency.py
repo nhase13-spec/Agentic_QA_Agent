@@ -308,12 +308,21 @@ class TestStrictMode(FeatureCase):
         self.assertIn("missing: traceability/rtm.csv", proc.stdout)
 
     def test_strict_does_not_require_agentic_eval(self):
-        # The agentic phase is optional: with no eval file and no AEV rows, strict still passes.
+        # The agentic phase is optional: remove every agentic artifact and strict must still pass.
         (self.dir / "test-cases/agentic-eval.json").unlink()
+        shutil.rmtree(self.dir / "execution/agentic")
+        shutil.rmtree(self.dir / "assets")
         rtm = self.dir / "traceability/rtm.csv"
         rtm.write_text("".join(l for l in rtm.read_text().splitlines(True) if "AEV-" not in l))
         proc = self.run_cli("--strict", "--warnings-as-errors")
         self.assertEqual(proc.returncode, 0, proc.stdout)
+
+    def test_strict_requires_agentic_results_when_evals_exist(self):
+        (self.dir / "execution/agentic/results.json").unlink()
+        proc = self.run_cli("--strict")
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("execution/agentic/results.json", proc.stdout)
+        self.assertIn("required when test-cases/agentic-eval.json exists", proc.stdout)
 
     def test_rtm_row_for_missing_eval_file_is_error(self):
         (self.dir / "test-cases/agentic-eval.json").unlink()

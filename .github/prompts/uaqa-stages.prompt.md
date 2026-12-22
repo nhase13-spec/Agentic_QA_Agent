@@ -1,5 +1,5 @@
 ---
-mode: agent
+agent: agent
 description: Run one Universal Agentic QA (UAQA) stage for the active feature folder
 ---
 
@@ -9,4 +9,4 @@ The user names a stage (for example `uaqa-intake`, `uaqa-plan`, `uaqa-run`). Ope
 
 Use `python scripts/python/qa_flow.py next --json` to confirm progress. On Windows you may use `py -3` instead of `python`.
 
-Slash invocation of this prompt in Copilot is **not verified** on all versions; pasting the stage name in chat is the reliable path.
+In VS Code chat you can also type `/` followed by a stage name (for example `/uaqa-intake`): agent skills appear as slash commands next to prompt files. Elsewhere, paste the stage name in chat.
