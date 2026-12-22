@@ -1,0 +1,5 @@
+requirement_id,requirement_summary,test_case_id,test_level,automation,status,notes
+FR-001,Card checkout creates an order,TC-001,e2e,script,pass,
+FR-002,Declined card returns PAY-402 and creates no order,NEG-001,e2e,script,pass,
+FR-002,Repeated declines are rate limited (see GAP-001),EDGE-001,e2e,script,fail,Returned 402 on the 5th attempt; see execution/evidence/edge-001.log
+SC-001,Checkout API p95 under 800 ms on staging,TC-002,perf,TBD,skip,Perf environment unavailable this cycle

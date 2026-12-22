@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parents[1]
+REPO = SCRIPTS.parents[1]
+EXAMPLE = REPO / "examples" / "demo-checkout"
+sys.path.insert(0, str(SCRIPTS))
+import consistency  # noqa: E402
+
+
+class FeatureCase(unittest.TestCase):
+    """Copies the example into a temp dir so each test can break one thing."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name) / "feature"
+        shutil.copytree(EXAMPLE, self.dir)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def edit(self, rel, fn):
+        p = self.dir / rel
+        data = json.loads(p.read_text(encoding="utf-8"))
+        fn(data)
+        p.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+    def errors(self):
+        return consistency.check_feature(self.dir).errors
+
+    def assertError(self, fragment):
+        errs = self.errors()
+        self.assertTrue(any(fragment in e for e in errs), f"{fragment!r} not in {errs}")
+
+
+class TestExampleIsClean(FeatureCase):
+    def test_no_errors_or_warnings(self):
+        report = consistency.check_feature(self.dir)
+        self.assertEqual(report.errors, [])
+        self.assertEqual(report.warnings, [])
+        self.assertGreater(report.checks, 20)
+
+    def test_cli_strict_passes(self):
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPTS / "validate_artifacts.py"), "--feature-dir", str(self.dir),
+             "--strict", "--warnings-as-errors"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+
+class TestRollup(FeatureCase):
+    def test_original_example_bug_is_caught(self):
+        # Old example: one PASS result, rollup PARTIAL, evidence file absent.
+        def f(d):
+            d["results"] = [d["results"][0]]
+            d["rollup_outcome"] = "PARTIAL"
+        self.edit("execution/summary.json", f)
+        self.assertError("rollup_outcome is PARTIAL but case outcomes imply PASS")
+
+    def test_high_priority_fail_forces_fail(self):
+        def f(d):
+            d["results"][0]["outcome"] = "FAIL"
+            d["results"][0]["legacy_status"] = "fail"
+        self.edit("execution/summary.json", f)
+        self.assertError("imply FAIL")
+
+    def test_all_skip_is_not_run(self):
+        self.assertEqual(consistency.allowed_rollups([{"case_id": "A", "outcome": "SKIP"}], {"A": "P1"}), {"NOT_RUN"})
+
+    def test_blocked_high_allows_blocked_or_fail(self):
+        got = consistency.allowed_rollups([{"case_id": "A", "outcome": "BLOCKED"}], {"A": "P0"})
+        self.assertEqual(got, {"BLOCKED", "FAIL"})
+
+    def test_blocked_low_is_partial(self):
+        got = consistency.allowed_rollups(
+            [{"case_id": "A", "outcome": "PASS"}, {"case_id": "B", "outcome": "BLOCKED"}], {"A": "P1", "B": "P3"})
+        self.assertEqual(got, {"PARTIAL"})
+
+    def test_missing_rollup_is_warning(self):
+        def f(d):
+            d.pop("rollup_outcome")
+        self.edit("execution/summary.json", f)
+        report = consistency.check_feature(self.dir)
+        self.assertTrue(any("rollup_outcome is not set" in w for w in report.warnings))
+
+
+class TestEvidence(FeatureCase):
+    def test_missing_evidence_file(self):
+        (self.dir / "execution/evidence/tc-001.log").unlink()
+        self.assertError("evidence file missing: execution/evidence/tc-001.log")
+
+    def test_unknown_ledger_id(self):
+        def f(d):
+            d["results"][1]["evidence"].append("E-999")
+        self.edit("execution/summary.json", f)
+        self.assertError("'E-999' not found in evidence/ledger.json")
+
+    def test_path_escape_rejected(self):
+        def f(d):
+            d["results"][0]["evidence"] = ["../../README.md"]
+        self.edit("execution/summary.json", f)
+        self.assertError("escapes the feature folder")
+
+    def test_pass_without_evidence_or_notes(self):
+        def f(d):
+            d["results"][0]["evidence"] = []
+            d["results"][0]["notes"] = ""
+        self.edit("execution/summary.json", f)
+        self.assertError("needs evidence or a runner attestation")
+
+    def test_attestation_in_notes_is_accepted(self):
+        def f(d):
+            d["results"][0]["evidence"] = []
+            d["results"][0]["notes"] = "Runner attested in chat 2026-12-22 14:05"
+        self.edit("execution/summary.json", f)
+        self.assertEqual(self.errors(), [])
+
+    def test_url_evidence_accepted(self):
+        def f(d):
+            d["results"][0]["evidence"] = ["https://ci.example.com/run/1"]
+        self.edit("execution/summary.json", f)
+        self.assertEqual(self.errors(), [])
+
+    def test_dry_run_forbids_pass_fail(self):
+        def f(d):
+            d["dry_run_execution"] = True
+        self.edit("kickoff.json", f)
+        self.assertError("dry_run_execution=true")
+
+    def test_waiting_needs_reason(self):
+        def f(d):
+            d["results"][3].update(outcome="WAITING", legacy_status="", notes="")
+            d["rollup_outcome"] = "WAITING"
+        self.edit("execution/summary.json", f)
+        self.assertError("WAITING must be declared with a reason")
+
+    def test_legacy_status_must_mirror(self):
+        def f(d):
+            d["results"][0]["legacy_status"] = "fail"
+        self.edit("execution/summary.json", f)
+        self.assertError("legacy_status 'fail' does not mirror outcome 'PASS'")
+
+
+class TestTraceability(FeatureCase):
+    def test_result_for_unknown_case(self):
+        def f(d):
+            d["results"].append({"case_id": "TC-404", "outcome": "SKIP", "notes": "x"})
+        self.edit("execution/summary.json", f)
+        self.assertError("unknown case TC-404")
+
+    def test_rtm_status_must_match_outcome(self):
+        p = self.dir / "traceability/rtm.csv"
+        p.write_text(p.read_text().replace(",TC-001,e2e,script,pass,", ",TC-001,e2e,script,not_run,"))
+        self.assertError("status 'not_run' does not match execution outcome PASS")
+
+    def test_rtm_points_to_missing_case(self):
+        p = self.dir / "traceability/rtm.csv"
+        p.write_text(p.read_text() + "FR-001,extra,TC-777,e2e,TBD,not_run,\n")
+        self.assertError("TC-777 is not in cases.json")
+
+    def test_case_requirement_missing_from_rtm(self):
+        def f(d):
+            d["cases"][0]["requirement_ids"].append("FR-099")
+        self.edit("test-cases/cases.json", f)
+        self.assertError("requirement FR-099 is not in the RTM")
+
+    def test_duplicate_case_ids(self):
+        def f(d):
+            d["cases"].append(dict(d["cases"][0]))
+        self.edit("test-cases/cases.json", f)
+        self.assertError("duplicate id TC-001")
+
+    def test_scenario_evidence_not_in_ledger(self):
+        def f(d):
+            d["scenarios"][0]["evidence_ids"] = ["E-042"]
+        self.edit("checklists/scenarios.json", f)
+        self.assertError("evidence id E-042 not in ledger")
+
+    def test_case_scenario_must_exist(self):
+        def f(d):
+            d["cases"][0]["scenario_id"] = "TC-nope"
+        self.edit("test-cases/cases.json", f)
+        self.assertError("scenario_id TC-nope not in scenarios.json")
+
+    def test_case_without_result_is_warning_only(self):
+        def f(d):
+            d["results"].pop()
+        self.edit("execution/summary.json", f)
+        report = consistency.check_feature(self.dir)
+        self.assertTrue(any("TC-002 has no result" in w for w in report.warnings))
+        self.assertEqual(report.errors, [])
+
+    def test_agentic_eval_ids_satisfy_rtm(self):
+        p = self.dir / "traceability/rtm.csv"
+        p.write_text(p.read_text() + "FR-002,agent eval,AEV-001,agentic,TBD,not_run,\n")
+        (self.dir / "test-cases/agentic-eval.json").write_text(json.dumps({"evals": [
+            {"id": "AEV-001", "category": "safety", "rubric": [{"criterion": "c", "pass_if": "p"}]}]}))
+        self.assertEqual(self.errors(), [])
+
+    def test_rtm_missing_columns(self):
+        (self.dir / "traceability/rtm.csv").write_text("foo,bar\n1,2\n")
+        self.assertError("missing columns")
+
+
+class TestStrictMode(FeatureCase):
+    def run_cli(self, *extra):
+        return subprocess.run(
+            [sys.executable, str(SCRIPTS / "validate_artifacts.py"), "--feature-dir", str(self.dir), *extra],
+            capture_output=True, text=True)
+
+    def test_strict_requires_rtm(self):
+        (self.dir / "traceability/rtm.csv").unlink()
+        proc = self.run_cli("--strict")
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("missing: traceability/rtm.csv", proc.stdout)
+
+    def test_strict_does_not_require_agentic_eval(self):
+        self.assertFalse((self.dir / "test-cases/agentic-eval.json").exists())
+        self.assertEqual(self.run_cli("--strict").returncode, 0)
+
+    def test_schema_only_skips_consistency(self):
+        def f(d):
+            d["rollup_outcome"] = "FAIL"
+        self.edit("execution/summary.json", f)
+        self.assertEqual(self.run_cli("--schema-only").returncode, 0)
+        self.assertEqual(self.run_cli().returncode, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,5 +1,16 @@
 # Demo feature (static example)
 
-Illustrates **completed** artifacts for one fictional checkout API change. Not used by `qa_flow.py`; copy patterns into `specs/<your-feature>/`.
+A fictional checkout API change (`PROJ-2048`, phase B, domain `general`) showing **internally consistent** artifacts from intake through execution. Everything here is invented.
 
-Work item: `PROJ-2048` · Phase B · Domain `general`
+CI runs `validate_artifacts.py --strict --warnings-as-errors` on this folder, so it also serves as a regression fixture for the validator.
+
+What the example demonstrates:
+
+- The RTM, scenarios, cases, ledger and results all reference each other correctly.
+- Rollup is `PARTIAL` because the only failure (`EDGE-001`) is P2. A P0/P1 failure would force `FAIL`.
+- `TC-002` is `SKIP` with a reason, and its RTM status mirrors that outcome.
+- PASS and FAIL results each cite an evidence file that exists (or a ledger id).
+
+Stages not shown (sources, review, plan, sign-off) produce markdown or free-form files that the validator does not check. `test-cases/agentic-eval.json` is omitted because the agentic phase is optional.
+
+Copy patterns into `specs/<your-feature>/`; `qa_flow.py` does not read this folder.

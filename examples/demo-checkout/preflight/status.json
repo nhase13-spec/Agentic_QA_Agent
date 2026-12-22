@@ -1,0 +1,10 @@
+{
+  "ready": true,
+  "domain": "general",
+  "profile_path": ".specify/qa-profile.template.yml",
+  "tools": [
+    { "id": "user-atlassian-mcp", "required": false, "connected": false, "notes": "Not needed for this static example" },
+    { "id": "user-figma", "required": false, "connected": false, "notes": "API-only change, no design" }
+  ],
+  "optional_skills_missing": []
+}

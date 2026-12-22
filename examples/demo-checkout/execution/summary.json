@@ -6,12 +6,9 @@
   "finished_at": "2026-12-22T14:30:00+00:00",
   "rollup_outcome": "PARTIAL",
   "results": [
-    {
-      "case_id": "TC-001",
-      "outcome": "PASS",
-      "legacy_status": "pass",
-      "evidence": ["execution/evidence/tc-001.log"],
-      "notes": ""
-    }
+    { "case_id": "TC-001", "outcome": "PASS", "legacy_status": "pass", "evidence": ["execution/evidence/tc-001.log"], "notes": "" },
+    { "case_id": "NEG-001", "outcome": "PASS", "legacy_status": "pass", "evidence": ["execution/evidence/neg-001.log", "E-003"], "notes": "" },
+    { "case_id": "EDGE-001", "outcome": "FAIL", "legacy_status": "fail", "evidence": ["execution/evidence/edge-001.log"], "notes": "5th declined attempt returned 402, not 429. Expectation is an assumption until GAP-001 is resolved." },
+    { "case_id": "TC-002", "outcome": "SKIP", "legacy_status": "skip", "evidence": [], "notes": "Perf environment unavailable this cycle" }
   ]
 }

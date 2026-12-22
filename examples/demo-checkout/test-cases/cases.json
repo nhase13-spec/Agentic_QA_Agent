@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "id": "TC-001", "scenario_id": "TC-001", "title": "Successful card checkout",
+      "preconditions": ["Staging cart with one in-stock item", "Valid test card"],
+      "steps": [
+        { "action": "POST /checkout with a valid card", "expected": "200 and an order id is returned" },
+        { "action": "GET /orders/{id}", "expected": "Exactly one order exists in status PAID" }
+      ],
+      "requirement_ids": ["FR-001"], "priority": "P1", "automation": "script"
+    },
+    {
+      "id": "NEG-001", "scenario_id": "NEG-001", "title": "Declined card returns PAY-402 and creates no order",
+      "preconditions": ["Staging cart with one in-stock item", "Test card that always declines"],
+      "steps": [
+        { "action": "POST /checkout with the declining card", "expected": "402 with error code PAY-402" },
+        { "action": "GET /orders?cart={id}", "expected": "No order exists" }
+      ],
+      "requirement_ids": ["FR-002"], "priority": "P1", "automation": "script"
+    },
+    {
+      "id": "EDGE-001", "scenario_id": "EDGE-001", "title": "Repeated declines are rate limited",
+      "preconditions": ["Test card that always declines"],
+      "steps": [
+        { "action": "POST /checkout with the declining card 5 times within 60 s", "expected": "5th attempt returns 429 (assumption pending GAP-001)" }
+      ],
+      "requirement_ids": ["FR-002"], "priority": "P2", "automation": "script"
+    },
+    {
+      "id": "TC-002", "scenario_id": "TC-002", "title": "Checkout p95 latency under 800 ms",
+      "preconditions": ["Performance environment available"],
+      "steps": [
+        { "action": "Run the 5-minute checkout load profile", "expected": "p95 latency below 800 ms" }
+      ],
+      "requirement_ids": ["SC-001"], "priority": "P2", "automation": "TBD"
+    }
+  ]
+}

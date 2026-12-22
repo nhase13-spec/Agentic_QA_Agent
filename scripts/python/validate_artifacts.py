@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import get_feature_paths, repo_root  # noqa: E402
+from consistency import check_feature  # noqa: E402
 
 ARTIFACT_MAP = {
     "preflight/status.json": "preflight-status.schema.json",
@@ -23,6 +24,11 @@ ARTIFACT_MAP = {
     "evidence/ledger.json": "evidence-ledger.schema.json",
     "checklists/intake-complete.json": "intake-complete.schema.json",
 }
+
+# Optional workflow phases: --strict does not require these.
+OPTIONAL_FOR_STRICT = {"test-cases/agentic-eval.json"}
+# Non-JSON files that --strict also requires.
+STRICT_EXTRA_FILES = ["traceability/rtm.csv"]
 
 
 def load_schema(root: Path, name: str) -> dict:
@@ -44,7 +50,9 @@ def validate_file(schema: dict, data: dict) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--feature-dir", default="")
-    parser.add_argument("--strict", action="store_true", help="Fail if expected files missing")
+    parser.add_argument("--strict", action="store_true", help="Fail if expected files missing (optional phases excluded)")
+    parser.add_argument("--schema-only", action="store_true", help="Skip cross-artifact consistency checks")
+    parser.add_argument("--warnings-as-errors", action="store_true", help="Exit non-zero when warnings exist")
     args = parser.parse_args()
 
     root = repo_root()
@@ -60,7 +68,7 @@ def main() -> int:
         path = feature_dir / rel
         schema_path = contracts / schema_name
         if not path.is_file():
-            if args.strict:
+            if args.strict and rel not in OPTIONAL_FOR_STRICT:
                 errors.append(f"missing: {rel}")
                 missing += 1
             continue
@@ -77,9 +85,30 @@ def main() -> int:
             errors.append(f"{rel}: {msg}")
         validated += 1
 
-    result = {"feature_dir": str(feature_dir), "validated": validated, "missing": missing, "errors": errors}
+    if args.strict:
+        for rel in STRICT_EXTRA_FILES:
+            if not (feature_dir / rel).is_file():
+                errors.append(f"missing: {rel}")
+                missing += 1
+
+    warnings: list[str] = []
+    checks = 0
+    if not args.schema_only:
+        report = check_feature(feature_dir)
+        errors.extend(report.errors)
+        warnings.extend(report.warnings)
+        checks = report.checks
+
+    result = {
+        "feature_dir": str(feature_dir),
+        "validated": validated,
+        "missing": missing,
+        "consistency_checks": checks,
+        "errors": errors,
+        "warnings": warnings,
+    }
     print(json.dumps(result, indent=2))
-    return 1 if errors else 0
+    return 1 if errors or (args.warnings_as_errors and warnings) else 0
 
 
 if __name__ == "__main__":

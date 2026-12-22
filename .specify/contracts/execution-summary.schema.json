@@ -10,7 +10,7 @@
     "started_at": { "type": "string" },
     "finished_at": { "type": "string" },
     "rollup_outcome": {
-      "description": "Derived from case outcomes; BLOCKED on any P0/P1 forces FAIL unless every P0/P1 is SKIP/DEFERRED",
+      "description": "Derived from case outcomes (see uaqa-run rollup rules): P0/P1 FAIL gives FAIL; P0/P1 BLOCKED gives BLOCKED, or FAIL if the runner treats blocked as failure; only lower-priority failures give PARTIAL. Checked by validate_artifacts.py.",
       "enum": ["PASS", "FAIL", "PARTIAL", "BLOCKED", "WAITING", "DEFERRED", "NEEDS_HUMAN", "NOT_RUN"]
     },
     "results": {

@@ -1,14 +1,8 @@
 {
   "scenarios": [
-    {
-      "id": "TC-001",
-      "title": "Successful card checkout",
-      "priority": "P1",
-      "requirement_ids": ["FR-001"],
-      "evidence_ids": ["E-001"],
-      "type": "happy",
-      "automated": false,
-      "status": "ready"
-    }
+    { "id": "TC-001", "title": "Successful card checkout", "priority": "P1", "requirement_ids": ["FR-001"], "evidence_ids": ["E-001"], "type": "happy", "automated": true, "status": "done" },
+    { "id": "NEG-001", "title": "Declined card returns PAY-402 and creates no order", "priority": "P1", "requirement_ids": ["FR-002"], "evidence_ids": ["E-002", "E-003"], "type": "negative", "automated": true, "status": "done" },
+    { "id": "EDGE-001", "title": "Repeated declines are rate limited", "priority": "P2", "requirement_ids": ["FR-002"], "evidence_ids": ["E-003"], "type": "edge", "automated": true, "status": "done" },
+    { "id": "TC-002", "title": "Checkout p95 latency under 800 ms", "priority": "P2", "requirement_ids": ["SC-001"], "type": "regression", "automated": false, "status": "blocked" }
   ]
 }

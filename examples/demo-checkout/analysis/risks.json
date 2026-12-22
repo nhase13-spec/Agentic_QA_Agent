@@ -1,0 +1,12 @@
+{
+  "risks": [
+    {
+      "id": "RSK-001",
+      "severity": "high",
+      "area": "payments/retry",
+      "summary": "PR #42 changes the retry loop; declined cards may be re-attempted and could create duplicate orders or bypass limits.",
+      "requirement_ids": ["FR-002"],
+      "suggested_checks": ["Decline then retry: assert no order is created", "Repeated declines: assert limit behavior (see GAP-001)"]
+    }
+  ]
+}

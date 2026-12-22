@@ -1,0 +1,3 @@
+2026-12-22T14:06:40Z POST /checkout card=4000-decline -> 402 code=PAY-402
+2026-12-22T14:06:41Z GET /orders?cart=c_77 -> 200 count=0
+RESULT PASS

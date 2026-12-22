@@ -1,0 +1,3 @@
+2026-12-22T14:02:10Z POST /checkout card=4242 -> 200 order=ord_9101
+2026-12-22T14:02:11Z GET /orders/ord_9101 -> 200 status=PAID count=1
+RESULT PASS

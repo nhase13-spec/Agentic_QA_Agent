@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Cross-artifact consistency checks that JSON Schema cannot express.
+
+Covers: rollup vs case outcomes, evidence existence, RTM/case/scenario/ledger
+cross-references, and RTM status vs execution outcome.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+URL_RE = re.compile(r"^https?://", re.IGNORECASE)
+LEDGER_ID_RE = re.compile(r"^E-\d+$")
+HIGH_PRIORITY = {"P0", "P1"}
+EXECUTED = {"PASS", "FAIL"}
+LEGACY_MIRRORED = {"PASS", "FAIL", "BLOCKED", "SKIP"}
+RTM_REQUIRED_COLUMNS = {"requirement_id", "test_case_id", "status"}
+
+
+@dataclass
+class Report:
+    errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    checks: int = 0
+
+    def check(self, ok: bool, message: str, *, warn: bool = False) -> bool:
+        self.checks += 1
+        if not ok:
+            (self.warnings if warn else self.errors).append(message)
+        return ok
+
+
+def load_json(path: Path):
+    """Return parsed JSON, or None when missing/invalid (schema pass reports those)."""
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return None
+
+
+def _items(data, key: str) -> list[dict]:
+    if not isinstance(data, dict):
+        return []
+    raw = data.get(key)
+    return [x for x in raw if isinstance(x, dict)] if isinstance(raw, list) else []
+
+
+def _read_rtm(path: Path) -> tuple[list[dict], str | None]:
+    if not path.is_file():
+        return [], None
+    with path.open(encoding="utf-8", newline="") as fh:
+        reader = csv.DictReader(fh)
+        missing = RTM_REQUIRED_COLUMNS - set(reader.fieldnames or [])
+        if missing:
+            return [], f"traceability/rtm.csv: missing columns {sorted(missing)}"
+        return list(reader), None
+
+
+def allowed_rollups(results: list[dict], priorities: dict[str, str]) -> set[str]:
+    """Rollup values consistent with case outcomes (rules from uaqa-run/SKILL.md).
+
+    Precedence: P0/P1 FAIL > P0/P1 BLOCKED > NEEDS_HUMAN > WAITING > DEFERRED >
+    lower-priority FAIL/BLOCKED (PARTIAL) > PASS. NEEDS_HUMAN/WAITING/DEFERRED
+    are not ordered by the skill text; mixing them with lower-priority failures
+    also allows PARTIAL. Unknown priority is treated as high (conservative).
+    """
+    outcomes = [(r.get("case_id"), r.get("outcome")) for r in results]
+    if not outcomes or all(o == "SKIP" for _, o in outcomes):
+        return {"NOT_RUN"}
+
+    def high(cid) -> bool:
+        return priorities.get(cid, "P0") in HIGH_PRIORITY
+
+    if any(o == "FAIL" and high(c) for c, o in outcomes):
+        return {"FAIL"}
+    if any(o == "BLOCKED" and high(c) for c, o in outcomes):
+        return {"BLOCKED", "FAIL"}  # skill: BLOCKED, or FAIL if runner treats blocked as failure
+    low_problem = any(o in {"FAIL", "BLOCKED"} for _, o in outcomes)
+    for state in ("NEEDS_HUMAN", "WAITING", "DEFERRED"):
+        if any(o == state for _, o in outcomes):
+            return {state, "PARTIAL"} if low_problem else {state}
+    return {"PARTIAL"} if low_problem else {"PASS"}
+
+
+def _check_evidence_item(report: Report, feature_dir: Path, case_id: str, item: str, ledger_ids: set[str]) -> None:
+    if URL_RE.match(item):
+        report.check(True, "")
+        return
+    if LEDGER_ID_RE.match(item):
+        report.check(item in ledger_ids, f"{case_id}: evidence '{item}' not found in evidence/ledger.json")
+        return
+    root = feature_dir.resolve()
+    target = (feature_dir / item).resolve()
+    try:
+        target.relative_to(root)
+    except ValueError:
+        report.check(False, f"{case_id}: evidence path '{item}' escapes the feature folder")
+        return
+    report.check(target.is_file(), f"{case_id}: evidence file missing: {item}")
+
+
+def check_execution(feature_dir: Path, report: Report) -> None:
+    summary = load_json(feature_dir / "execution" / "summary.json")
+    if not isinstance(summary, dict):
+        return
+    cases_data = load_json(feature_dir / "test-cases" / "cases.json")
+    kickoff = load_json(feature_dir / "kickoff.json") or {}
+    ledger = load_json(feature_dir / "evidence" / "ledger.json")
+    ledger_ids = {e.get("id") for e in _items(ledger, "entries")}
+    cases = _items(cases_data, "cases")
+    priorities = {c.get("id"): c.get("priority") for c in cases}
+    dry_run = isinstance(kickoff, dict) and kickoff.get("dry_run_execution") is True
+    results = _items(summary, "results")
+
+    seen: set[str] = set()
+    for r in results:
+        cid = str(r.get("case_id"))
+        outcome = r.get("outcome")
+        notes = str(r.get("notes") or "").strip()
+        evidence = [e for e in (r.get("evidence") or []) if isinstance(e, str)]
+
+        report.check(cid not in seen, f"execution/summary.json: duplicate result for {cid}")
+        seen.add(cid)
+        if cases_data is not None:
+            report.check(cid in priorities, f"execution/summary.json: result for unknown case {cid}")
+        if dry_run:
+            report.check(outcome not in EXECUTED, f"{cid}: {outcome} recorded but kickoff.json has dry_run_execution=true")
+        if outcome in EXECUTED:
+            report.check(
+                bool(evidence) or bool(notes),
+                f"{cid}: {outcome} needs evidence or a runner attestation in notes",
+            )
+        if outcome in {"WAITING", "DEFERRED"}:
+            report.check(bool(notes), f"{cid}: {outcome} must be declared with a reason in notes")
+        legacy = r.get("legacy_status")
+        if legacy and outcome in LEGACY_MIRRORED:
+            report.check(
+                str(legacy).lower() == str(outcome).lower(),
+                f"{cid}: legacy_status '{legacy}' does not mirror outcome '{outcome}'",
+            )
+        for item in evidence:
+            _check_evidence_item(report, feature_dir, cid, item, ledger_ids)
+
+    rollup = summary.get("rollup_outcome")
+    if rollup is None:
+        report.check(False, "execution/summary.json: rollup_outcome is not set", warn=True)
+    else:
+        allowed = allowed_rollups(results, priorities)
+        report.check(
+            rollup in allowed,
+            f"execution/summary.json: rollup_outcome is {rollup} but case outcomes imply {' or '.join(sorted(allowed))}",
+        )
+
+    for c in cases:
+        report.check(
+            c.get("id") in seen,
+            f"case {c.get('id')} has no result in execution/summary.json",
+            warn=True,
+        )
+
+
+def _dupes(report: Report, label: str, ids: list) -> None:
+    seen: set = set()
+    for i in ids:
+        report.check(i not in seen, f"{label}: duplicate id {i}")
+        seen.add(i)
+
+
+def check_traceability(feature_dir: Path, report: Report) -> None:
+    cases_data = load_json(feature_dir / "test-cases" / "cases.json")
+    scen_data = load_json(feature_dir / "checklists" / "scenarios.json")
+    eval_data = load_json(feature_dir / "test-cases" / "agentic-eval.json")
+    ledger = load_json(feature_dir / "evidence" / "ledger.json")
+    summary = load_json(feature_dir / "execution" / "summary.json")
+
+    cases, scenarios = _items(cases_data, "cases"), _items(scen_data, "scenarios")
+    evals, entries = _items(eval_data, "evals"), _items(ledger, "entries")
+    case_ids = {c.get("id") for c in cases}
+    scen_ids = {s.get("id") for s in scenarios}
+    eval_ids = {e.get("id") for e in evals}
+    ledger_ids = {e.get("id") for e in entries}
+
+    _dupes(report, "test-cases/cases.json", [c.get("id") for c in cases])
+    _dupes(report, "checklists/scenarios.json", [s.get("id") for s in scenarios])
+    _dupes(report, "test-cases/agentic-eval.json", [e.get("id") for e in evals])
+    _dupes(report, "evidence/ledger.json", [e.get("id") for e in entries])
+
+    if scen_data is not None:
+        for c in cases:
+            sid = c.get("scenario_id")
+            if sid:
+                report.check(sid in scen_ids, f"case {c.get('id')}: scenario_id {sid} not in scenarios.json")
+        if ledger is not None:
+            for s in scenarios:
+                for eid in s.get("evidence_ids") or []:
+                    report.check(eid in ledger_ids, f"scenario {s.get('id')}: evidence id {eid} not in ledger")
+
+    rtm_rows, rtm_err = _read_rtm(feature_dir / "traceability" / "rtm.csv")
+    if rtm_err:
+        report.check(False, rtm_err)
+        return
+    if not rtm_rows:
+        return
+
+    rtm_reqs = {r["requirement_id"].strip() for r in rtm_rows if r.get("requirement_id")}
+    rtm_tests = {r["test_case_id"].strip() for r in rtm_rows if r.get("test_case_id")}
+
+    if cases_data is not None:
+        for r in rtm_rows:
+            tid = (r.get("test_case_id") or "").strip()
+            report.check(
+                tid in case_ids or tid in eval_ids,
+                f"traceability/rtm.csv: {r.get('requirement_id')} -> {tid} is not in cases.json or agentic-eval.json",
+            )
+        for c in cases:
+            for rid in c.get("requirement_ids") or []:
+                report.check(rid in rtm_reqs, f"case {c.get('id')}: requirement {rid} is not in the RTM")
+            report.check(c.get("id") in rtm_tests, f"case {c.get('id')} is not referenced by the RTM", warn=True)
+    for s in scenarios:
+        for rid in s.get("requirement_ids") or []:
+            report.check(rid in rtm_reqs, f"scenario {s.get('id')}: requirement {rid} is not in the RTM")
+
+    outcomes = {
+        r.get("case_id"): (str(r.get("outcome") or ""), str(r.get("legacy_status") or ""))
+        for r in _items(summary, "results")
+    }
+    for r in rtm_rows:
+        tid = (r.get("test_case_id") or "").strip()
+        if tid not in outcomes:
+            continue
+        outcome, legacy = outcomes[tid]
+        status = (r.get("status") or "").strip().lower()
+        report.check(
+            status in {outcome.lower(), legacy.lower()} - {""},
+            f"traceability/rtm.csv: {r.get('requirement_id')} -> {tid} status '{status}' "
+            f"does not match execution outcome {outcome}",
+        )
+
+
+def check_feature(feature_dir: Path) -> Report:
+    report = Report()
+    check_traceability(feature_dir, report)
+    check_execution(feature_dir, report)
+    return report
