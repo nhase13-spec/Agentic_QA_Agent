@@ -93,7 +93,7 @@ python3 scripts/python/validate_artifacts.py --feature-dir specs/001-my-feature 
 python3 -m unittest discover -s scripts/python/tests -v
 ```
 
-`validate_artifacts.py` checks JSON Schemas, then cross-artifact consistency: rollup vs case outcomes, evidence files exist (paths, URLs or ledger ids), RTM/case/scenario/ledger references, and RTM status vs execution outcome. Flags: `--strict` (required files must exist; the optional agentic phase is excluded), `--warnings-as-errors`, `--schema-only` (skip consistency).
+`validate_artifacts.py` checks JSON Schemas, then cross-artifact consistency: rollup vs case outcomes, evidence files exist (paths, URLs or ledger ids), RTM/case/scenario/ledger references, RTM status vs execution outcome, and agentic sample counts vs `sample_size` and outcome. Flags: `--strict` (required files must exist; the optional agentic phase is excluded), `--warnings-as-errors`, `--schema-only` (skip consistency).
 
 ## CI
 

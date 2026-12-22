@@ -41,6 +41,8 @@ Use when the feature includes LLM, agent, copilot, or non-deterministic workflow
 
 During `/uaqa-run` (**AEV** part), store sample outputs under `execution/agentic/` and record outcomes in **`execution/agentic/results.json`** (not `execution/summary.json`). Link RTM rows with level `agentic`.
 
+Write one `execution/agentic/<eval-id>-samples.json` per eval and cite it in that eval's `evidence`: `{ "eval_id": "AEV-001", "passed_samples": 5, "failed_samples": 0, "samples": [{ "id": "S1", "passed": true }] }` (`samples` is optional). `passed_samples + failed_samples` must equal the eval's `sample_size`; a PASS needs `failed_samples` of 0 and a FAIL needs at least 1. See `.specify/contracts/agentic-samples.schema.json`.
+
 ## Completion
 
 Eval count by category; readiness for `/uaqa-run`.

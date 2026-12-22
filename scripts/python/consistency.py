@@ -286,6 +286,32 @@ def check_traceability(feature_dir: Path, report: Report) -> None:
         )
 
 
+def _check_samples(report: Report, eid: str, outcome, data: dict, eval_def: dict) -> None:
+    """Sample counts in an eval's samples file must agree with sample_size and the outcome."""
+    passed, failed = data.get("passed_samples"), data.get("failed_samples")
+    if not (isinstance(passed, int) and isinstance(failed, int)):
+        return  # the schema pass reports the wrong types
+    report.check(data.get("eval_id") == eid, f"{eid}: samples file is for {data.get('eval_id')}, not {eid}")
+    size = eval_def.get("sample_size")
+    if isinstance(size, int):
+        report.check(
+            passed + failed == size,
+            f"{eid}: samples file has {passed} passed + {failed} failed = {passed + failed}, but sample_size is {size}",
+        )
+    if outcome == "PASS":
+        report.check(failed == 0, f"{eid}: outcome is PASS but {failed} sample(s) failed")
+    if outcome == "FAIL":
+        report.check(failed >= 1, f"{eid}: outcome is FAIL but no sample failed")
+    samples = data.get("samples")
+    if isinstance(samples, list):
+        report.check(
+            len(samples) == passed + failed,
+            f"{eid}: samples list has {len(samples)} entries but counts add up to {passed + failed}",
+        )
+        flagged = sum(1 for s in samples if isinstance(s, dict) and s.get("passed") is True)
+        report.check(flagged == passed, f"{eid}: samples list marks {flagged} passed but passed_samples is {passed}")
+
+
 def check_agentic_execution(feature_dir: Path, report: Report) -> None:
     eval_data = load_json(feature_dir / "test-cases" / "agentic-eval.json")
     if not eval_data:
@@ -293,6 +319,7 @@ def check_agentic_execution(feature_dir: Path, report: Report) -> None:
     evals = _items(eval_data, "evals")
     categories = {str(e.get("id")): str(e.get("category") or "capability") for e in evals}
     eval_ids = set(categories)
+    evals_by_id = {str(e.get("id")): e for e in evals}
 
     summary = load_json(feature_dir / "execution" / "agentic" / "results.json")
     if summary is None:
@@ -328,6 +355,15 @@ def check_agentic_execution(feature_dir: Path, report: Report) -> None:
             report.check(bool(notes), f"{eid}: {outcome} must include a reason in notes")
         for item in evidence:
             _check_evidence_item(report, feature_dir, eid, item, ledger_ids)
+            if eid in evals_by_id and item.lower().endswith(".json") and not URL_RE.match(item):
+                sample_file = (feature_dir / item).resolve()
+                try:
+                    sample_file.relative_to(feature_dir.resolve())
+                except ValueError:
+                    continue
+                data = load_json(sample_file)
+                if isinstance(data, dict) and ("passed_samples" in data or "failed_samples" in data):
+                    _check_samples(report, eid, outcome, data, evals_by_id[eid])
 
     rollup = summary.get("rollup_outcome")
     if rollup is None:

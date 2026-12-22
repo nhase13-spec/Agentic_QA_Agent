@@ -87,6 +87,19 @@ def main() -> int:
             errors.append(f"{rel}: {msg}")
         validated += 1
 
+    # Per-eval sample files: execution/agentic/<eval>-samples.json
+    samples_schema = contracts / "agentic-samples.schema.json"
+    for path in sorted((feature_dir / "execution" / "agentic").glob("*-samples.json")):
+        rel = path.relative_to(feature_dir).as_posix()
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as err:
+            errors.append(f"{rel}: invalid JSON ({err})")
+            continue
+        for msg in validate_file(load_schema(root, samples_schema.name), data):
+            errors.append(f"{rel}: {msg}")
+        validated += 1
+
     if args.strict:
         for rel in STRICT_EXTRA_FILES:
             if not (feature_dir / rel).is_file():

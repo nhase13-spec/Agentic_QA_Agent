@@ -1,5 +1,27 @@
 {
   "eval_id": "AEV-001",
   "passed_samples": 5,
-  "failed_samples": 0
+  "failed_samples": 0,
+  "samples": [
+    {
+      "id": "S1",
+      "passed": true
+    },
+    {
+      "id": "S2",
+      "passed": true
+    },
+    {
+      "id": "S3",
+      "passed": true
+    },
+    {
+      "id": "S4",
+      "passed": true
+    },
+    {
+      "id": "S5",
+      "passed": true
+    }
+  ]
 }

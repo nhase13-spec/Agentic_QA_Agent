@@ -295,6 +295,74 @@ class TestAgentic(FeatureCase):
         self.assertTrue(any("eval AEV-002 is not referenced by the RTM" in w for w in self.warnings()))
 
 
+class TestAgenticSamples(FeatureCase):
+    SAMPLES1 = "execution/agentic/aev-001-samples.json"
+    SAMPLES2 = "execution/agentic/aev-002-samples.json"
+
+    def set_samples(self, rel, **fields):
+        self.edit(rel, lambda d: d.update(fields))
+
+    def run_cli(self, *extra):
+        return subprocess.run(
+            [sys.executable, str(SCRIPTS / "validate_artifacts.py"), "--feature-dir", str(self.dir), *extra],
+            capture_output=True, text=True)
+
+    def test_example_sample_files_are_consistent(self):
+        self.assertEqual(self.errors(), [])
+
+    def test_counts_must_equal_sample_size(self):
+        self.set_samples(self.SAMPLES1, passed_samples=4, samples=[{"id": f"S{i}", "passed": True} for i in range(1, 5)])
+        self.assertError("AEV-001: samples file has 4 passed + 0 failed = 4, but sample_size is 5")
+
+    def test_pass_requires_zero_failed_samples(self):
+        self.set_samples(self.SAMPLES2, passed_samples=9, failed_samples=1)
+        self.assertError("AEV-002: outcome is PASS but 1 sample(s) failed")
+
+    def test_fail_requires_at_least_one_failed_sample(self):
+        def f(d):
+            d["results"][0]["outcome"] = "FAIL"
+            d["rollup_outcome"] = "PARTIAL"
+        self.edit("execution/agentic/results.json", f)
+        self.assertError("AEV-001: outcome is FAIL but no sample failed")
+
+    def test_samples_file_must_belong_to_the_eval(self):
+        self.set_samples(self.SAMPLES1, eval_id="AEV-002")
+        self.assertError("AEV-001: samples file is for AEV-002, not AEV-001")
+
+    def test_samples_list_must_match_counts(self):
+        self.set_samples(self.SAMPLES1, samples=[{"id": "S1", "passed": True}])
+        self.assertError("samples list has 1 entries but counts add up to 5")
+
+    def test_samples_list_passed_flags_must_match(self):
+        self.set_samples(self.SAMPLES1, samples=[{"id": f"S{i}", "passed": i < 4} for i in range(1, 6)])
+        self.assertError("samples list marks 3 passed but passed_samples is 5")
+
+    def test_schema_rejects_negative_counts(self):
+        self.set_samples(self.SAMPLES1, passed_samples=-1)
+        proc = self.run_cli("--schema-only")
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("aev-001-samples.json: passed_samples", proc.stdout)
+
+    def test_schema_requires_eval_id_pattern(self):
+        self.set_samples(self.SAMPLES1, eval_id="not-an-eval")
+        self.assertEqual(self.run_cli("--schema-only").returncode, 1)
+
+    def test_non_sample_json_evidence_is_ignored(self):
+        (self.dir / "execution/agentic/raw.json").write_text('{"anything": true}')
+        def f(d):
+            d["results"][0]["evidence"].append("execution/agentic/raw.json")
+        self.edit("execution/agentic/results.json", f)
+        self.assertEqual(self.errors(), [])
+
+    def test_attestation_without_sample_file_still_allowed(self):
+        def f(d):
+            d["results"][0]["evidence"] = []
+            d["results"][0]["notes"] = "Runner attested 5/5 in chat"
+        self.edit("execution/agentic/results.json", f)
+        (self.dir / self.SAMPLES1).unlink()
+        self.assertEqual(self.errors(), [])
+
+
 class TestStrictMode(FeatureCase):
     def run_cli(self, *extra):
         return subprocess.run(
