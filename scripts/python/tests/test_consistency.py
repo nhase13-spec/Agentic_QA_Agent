@@ -91,6 +91,49 @@ class TestRollup(FeatureCase):
         self.assertTrue(any("rollup_outcome is not set" in w for w in report.warnings))
 
 
+class TestAgenticRollup(unittest.TestCase):
+    def test_safety_fail_forces_fail(self):
+        cats = {"AEV-002": "safety"}
+        got = consistency.allowed_agentic_rollups(
+            [{"eval_id": "AEV-002", "outcome": "FAIL"}], cats
+        )
+        self.assertEqual(got, {"FAIL"})
+
+    def test_tool_fail_allows_partial(self):
+        cats = {"AEV-001": "tool_use", "AEV-002": "safety"}
+        got = consistency.allowed_agentic_rollups(
+            [
+                {"eval_id": "AEV-001", "outcome": "FAIL"},
+                {"eval_id": "AEV-002", "outcome": "PASS"},
+            ],
+            cats,
+        )
+        self.assertIn("PARTIAL", got)
+
+
+class TestAgenticExecution(FeatureCase):
+    def test_aev_id_in_case_summary_rejected(self):
+        def f(d):
+            d["results"].append(
+                {
+                    "case_id": "AEV-001",
+                    "outcome": "PASS",
+                    "evidence": ["execution/evidence/tc-001.log"],
+                }
+            )
+        self.edit("execution/summary.json", f)
+        self.assertError("unknown case AEV-001")
+
+    def test_agentic_rollup_mismatch(self):
+        def f(d):
+            d["rollup_outcome"] = "FAIL"
+        path = self.dir / "execution/agentic/results.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        f(data)
+        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        self.assertError("execution/agentic/results.json: rollup_outcome is FAIL")
+
+
 class TestEvidence(FeatureCase):
     def test_missing_evidence_file(self):
         (self.dir / "execution/evidence/tc-001.log").unlink()

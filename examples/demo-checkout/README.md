@@ -11,7 +11,7 @@ What the example demonstrates:
 - `TC-002` is `SKIP` with a reason, and its RTM status mirrors that outcome.
 - PASS and FAIL results each cite an evidence file that exists (or a ledger id).
 
-- `test-cases/agentic-eval.json` shows two agentic evals (`AEV-001` tool use, `AEV-002` safety) with a fixture under `assets/agentic/`, rubric weights, `must_not` lists, and the model, prompt, and tool-schema versions. They are planned, not yet run, so their RTM rows say `not_run` and `execution/summary.json` has no `AEV-*` results.
+- `test-cases/agentic-eval.json` plus **`execution/agentic/results.json`** (separate from case `execution/summary.json`) with PASS on both evals, sample evidence files, and matching RTM `pass` rows.
 
 Stages not shown (sources, review, plan, sign-off) produce markdown or free-form files that the validator does not check.
 

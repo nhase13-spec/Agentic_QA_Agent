@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agentic eval execution results",
+  "type": "object",
+  "required": ["schema_version", "rollup_outcome", "results"],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "model_id": { "type": "string" },
+    "prompt_version": { "type": "string" },
+    "tool_schema_version": { "type": "string" },
+    "rollup_outcome": {
+      "enum": ["PASS", "FAIL", "PARTIAL", "BLOCKED", "WAITING", "DEFERRED", "NEEDS_HUMAN", "NOT_RUN"]
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["eval_id", "outcome"],
+        "properties": {
+          "eval_id": { "type": "string", "pattern": "^AEV-" },
+          "outcome": {
+            "enum": ["PASS", "FAIL", "BLOCKED", "SKIP", "WAITING", "DEFERRED", "NEEDS_HUMAN"]
+          },
+          "rubric_scores": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "criterion": { "type": "string" },
+                "score": { "type": "number" },
+                "passed": { "type": "boolean" }
+              }
+            }
+          },
+          "evidence": { "type": "array", "items": { "type": "string" } },
+          "notes": { "type": "string" }
+        }
+      }
+    }
+  }
+}

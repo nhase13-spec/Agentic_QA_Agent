@@ -39,7 +39,7 @@ Use when the feature includes LLM, agent, copilot, or non-deterministic workflow
 
 ## Execution hint
 
-During `/uaqa-run`, store each sample output under `execution/agentic/` with eval scores.
+During `/uaqa-run` (**AEV** part), store sample outputs under `execution/agentic/` and record outcomes in **`execution/agentic/results.json`** (not `execution/summary.json`). Link RTM rows with level `agentic`.
 
 ## Completion
 

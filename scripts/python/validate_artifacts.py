@@ -23,6 +23,7 @@ ARTIFACT_MAP = {
     "kickoff.json": "kickoff.schema.json",
     "evidence/ledger.json": "evidence-ledger.schema.json",
     "checklists/intake-complete.json": "intake-complete.schema.json",
+    "execution/agentic/results.json": "agentic-results.schema.json",
 }
 
 # Optional workflow phases: --strict does not require these.
@@ -90,6 +91,13 @@ def main() -> int:
             if not (feature_dir / rel).is_file():
                 errors.append(f"missing: {rel}")
                 missing += 1
+        if (feature_dir / "test-cases/agentic-eval.json").is_file() and not (
+            feature_dir / "execution/agentic/results.json"
+        ).is_file():
+            errors.append(
+                "missing: execution/agentic/results.json (required when test-cases/agentic-eval.json exists)"
+            )
+            missing += 1
 
     warnings: list[str] = []
     checks = 0

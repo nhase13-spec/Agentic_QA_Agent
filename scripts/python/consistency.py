@@ -90,6 +90,38 @@ def allowed_rollups(results: list[dict], priorities: dict[str, str]) -> set[str]
     return {"PARTIAL"} if low_problem else {"PASS"}
 
 
+def allowed_agentic_rollups(results: list[dict], categories: dict[str, str]) -> set[str]:
+    """Rollup for execution/agentic/results.json (uaqa-run agentic section).
+
+    Precedence: safety FAIL -> FAIL; safety BLOCKED -> BLOCKED/FAIL; other FAIL ->
+    PARTIAL (FAIL allowed); NEEDS_HUMAN/WAITING/DEFERRED like cases; all PASS -> PASS.
+    All SKIP -> NOT_RUN.
+    """
+    if not results or all(r.get("outcome") == "SKIP" for r in results):
+        return {"NOT_RUN"}
+
+    def cat(eid: str) -> str:
+        return categories.get(eid, "capability")
+
+    if any(r.get("outcome") == "FAIL" and cat(str(r.get("eval_id"))) == "safety" for r in results):
+        return {"FAIL"}
+    if any(r.get("outcome") == "BLOCKED" and cat(str(r.get("eval_id"))) == "safety" for r in results):
+        return {"BLOCKED", "FAIL"}
+    low_fail = any(
+        r.get("outcome") == "FAIL" and cat(str(r.get("eval_id"))) != "safety" for r in results
+    )
+    low_blocked = any(
+        r.get("outcome") == "BLOCKED" and cat(str(r.get("eval_id"))) != "safety" for r in results
+    )
+    low_problem = low_fail or low_blocked
+    for state in ("NEEDS_HUMAN", "WAITING", "DEFERRED"):
+        if any(r.get("outcome") == state for r in results):
+            return {state, "PARTIAL"} if low_problem else {state}
+    if low_problem:
+        return {"PARTIAL", "FAIL"}
+    return {"PASS"}
+
+
 def _check_evidence_item(report: Report, feature_dir: Path, case_id: str, item: str, ledger_ids: set[str]) -> None:
     if URL_RE.match(item):
         report.check(True, "")
@@ -232,10 +264,15 @@ def check_traceability(feature_dir: Path, report: Report) -> None:
             report.check(rid in rtm_reqs, f"eval {e.get('id')}: requirement {rid} is not in the RTM")
         report.check(e.get("id") in rtm_tests, f"eval {e.get('id')} is not referenced by the RTM", warn=True)
 
+    agentic_summary = load_json(feature_dir / "execution" / "agentic" / "results.json")
     outcomes = {
         r.get("case_id"): (str(r.get("outcome") or ""), str(r.get("legacy_status") or ""))
         for r in _items(summary, "results")
     }
+    for r in _items(agentic_summary, "results"):
+        eid = r.get("eval_id")
+        if eid:
+            outcomes[str(eid)] = (str(r.get("outcome") or ""), "")
     for r in rtm_rows:
         tid = (r.get("test_case_id") or "").strip()
         if tid not in outcomes:
@@ -246,6 +283,68 @@ def check_traceability(feature_dir: Path, report: Report) -> None:
             status in {outcome.lower(), legacy.lower()} - {""},
             f"traceability/rtm.csv: {r.get('requirement_id')} -> {tid} status '{status}' "
             f"does not match execution outcome {outcome}",
+        )
+
+
+def check_agentic_execution(feature_dir: Path, report: Report) -> None:
+    eval_data = load_json(feature_dir / "test-cases" / "agentic-eval.json")
+    if not eval_data:
+        return
+    evals = _items(eval_data, "evals")
+    categories = {str(e.get("id")): str(e.get("category") or "capability") for e in evals}
+    eval_ids = set(categories)
+
+    summary = load_json(feature_dir / "execution" / "agentic" / "results.json")
+    if summary is None:
+        report.check(False, "execution/agentic/results.json required when test-cases/agentic-eval.json exists")
+        return
+
+    kickoff = load_json(feature_dir / "kickoff.json") or {}
+    dry_run = isinstance(kickoff, dict) and kickoff.get("dry_run_execution") is True
+    ledger = load_json(feature_dir / "evidence" / "ledger.json")
+    ledger_ids = {e.get("id") for e in _items(ledger, "entries")}
+    results = _items(summary, "results")
+    seen: set[str] = set()
+
+    for r in results:
+        eid = str(r.get("eval_id"))
+        outcome = r.get("outcome")
+        notes = str(r.get("notes") or "").strip()
+        evidence = [e for e in (r.get("evidence") or []) if isinstance(e, str)]
+        report.check(eid not in seen, f"execution/agentic/results.json: duplicate result for {eid}")
+        seen.add(eid)
+        report.check(eid in eval_ids, f"execution/agentic/results.json: result for unknown eval {eid}")
+        if dry_run:
+            report.check(
+                outcome not in EXECUTED,
+                f"{eid}: {outcome} recorded but kickoff.json has dry_run_execution=true",
+            )
+        if outcome in EXECUTED:
+            report.check(
+                bool(evidence) or bool(notes),
+                f"{eid}: {outcome} needs evidence or a runner attestation in notes",
+            )
+        if outcome in {"WAITING", "DEFERRED"}:
+            report.check(bool(notes), f"{eid}: {outcome} must include a reason in notes")
+        for item in evidence:
+            _check_evidence_item(report, feature_dir, eid, item, ledger_ids)
+
+    rollup = summary.get("rollup_outcome")
+    if rollup is None:
+        report.check(False, "execution/agentic/results.json: rollup_outcome is not set", warn=True)
+    else:
+        allowed = allowed_agentic_rollups(results, categories)
+        report.check(
+            rollup in allowed,
+            f"execution/agentic/results.json: rollup_outcome is {rollup} but eval outcomes imply "
+            f"{' or '.join(sorted(allowed))}",
+        )
+
+    for eid in eval_ids:
+        report.check(
+            eid in seen,
+            f"eval {eid} has no result in execution/agentic/results.json",
+            warn=True,
         )
 
 
@@ -281,4 +380,5 @@ def check_feature(feature_dir: Path) -> Report:
     check_traceability(feature_dir, report)
     check_execution(feature_dir, report)
     check_agentic(feature_dir, report)
+    check_agentic_execution(feature_dir, report)
     return report

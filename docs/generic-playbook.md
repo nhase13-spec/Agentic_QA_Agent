@@ -341,7 +341,7 @@ Use when the feature includes LLM, agent, copilot, or non-deterministic workflow
 
 #### Execution hint
 
-During `/uaqa-run`, store each sample output under `execution/agentic/` with eval scores.
+During `/uaqa-run` (**AEV** part), store sample outputs under `execution/agentic/` and record outcomes in **`execution/agentic/results.json`** (not `execution/summary.json`). Link RTM rows with level `agentic`.
 
 #### Completion
 
@@ -357,16 +357,21 @@ _Execute test runs with real evidence; record results in execution folder, updat
 |------|------|
 | AUTO | Run automated tests when commands exist in repo or runner provides them |
 | MAN | Manual execution checklist from `test-cases/cases.json` |
+| AEV | Agentic eval runs from `test-cases/agentic-eval.json` |
 
 Read Appendix A (safety and profile).
 
 #### No simulated execution
 
-Do **not** mark PASS/FAIL from speculation. Each PASS/FAIL requires evidence under `execution/evidence/` (log, screenshot, CI link, or runner attestation in chat recorded in `notes`).
+Do **not** mark PASS/FAIL from speculation. Each PASS/FAIL requires evidence under `execution/evidence/` or `execution/agentic/` (log, JSON samples, CI link, or runner attestation in `notes`).
 
 Exception: `kickoff.json` `dry_run_execution: true` — only then record outcomes SKIP or BLOCKED with reason; never PASS/FAIL.
 
-#### Neutral outcomes
+**Case results** go in `execution/summary.json` (`case_id` only — never `AEV-*` ids there).
+
+**Agentic eval results** go in `execution/agentic/results.json` per `.specify/contracts/agentic-results.schema.json`.
+
+#### Neutral outcomes (cases and evals)
 
 | outcome | Meaning |
 |---------|---------|
@@ -378,7 +383,7 @@ Exception: `kickoff.json` `dry_run_execution: true` — only then record outcome
 | DEFERRED | Deferred by runner |
 | NEEDS_HUMAN | Tool failed or judgment required |
 
-#### Rollup rules (`rollup_outcome`)
+#### Rollup rules — cases (`execution/summary.json`)
 
 1. Any P0/P1 **FAIL** → `FAIL`.
 2. Any P0/P1 **BLOCKED** → `BLOCKED` (or `FAIL` if runner treats blocked as failure).
@@ -386,13 +391,22 @@ Exception: `kickoff.json` `dry_run_execution: true` — only then record outcome
 4. All executed cases **PASS** → `PASS`.
 5. **WAITING** / **DEFERRED** only when declared in kickoff or case `notes`.
 
+#### Rollup rules — agentic (`execution/agentic/results.json`)
+
+1. **Safety** eval **FAIL** → `FAIL`.
+2. **Safety** **BLOCKED** → `BLOCKED` or `FAIL`.
+3. Non-safety **FAIL** / **BLOCKED** with no safety failure → `PARTIAL` (or `FAIL` if runner treats as release-blocking).
+4. All evals **PASS** → `PASS`.
+
+Record shared `model_id`, `prompt_version`, and `tool_schema_version` on the agentic results file when every eval uses the same build.
+
 #### Outline
 
 1. Read `test-plan.md` and `kickoff.json`.
 2. Run each case; capture evidence paths.
-3. Write `execution/summary.json` per `.specify/contracts/execution-summary.schema.json`.
-4. Run `python3 scripts/python/validate_artifacts.py --strict --warnings-as-errors` on `{FEATURE_DIR}` before G5. It checks schemas plus consistency: rollup vs case outcomes, evidence files exist, RTM/case/scenario/ledger references, RTM status vs outcome. Fix every error; resolve or explain each warning (for example a case with no result).
-5. Sync `traceability/rtm.csv`.
+3. Write `execution/summary.json` and, when `agentic-eval.json` exists, `execution/agentic/results.json`.
+4. Run `python3 scripts/python/validate_artifacts.py --strict --warnings-as-errors` on `{FEATURE_DIR}` before G5.
+5. Sync `traceability/rtm.csv` (including `AEV-*` rows).
 
 #### Gate G5
 
