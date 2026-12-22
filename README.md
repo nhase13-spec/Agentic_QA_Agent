@@ -51,7 +51,7 @@ Progress: `/uaqa-next`
 
 See **`examples/demo-checkout/`** for static sample JSON (validates in CI).
 
-Live work stays under **`specs/`** (gitignored) so ticket data is not pushed by default. Copy finished packages to `examples/` or your wiki if you need versioned audit trails.
+Live work stays under **`specs/`** (gitignored) so ticket data is not pushed by default. For an audit trail, archive `signoff/package.md`, `signoff/metadata.json`, and `execution/summary.json` to your wiki, artifact store, or a non-ignored path such as `examples/<release>/` when sign-off completes.
 
 ## Portability
 
