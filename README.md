@@ -1,28 +1,73 @@
-# Universal Agentic QA Agent
+<div align="center">
 
-## What it is
+```
+██╗   ██╗ █████╗  ██████╗  █████╗ 
+██║   ██║██╔══██╗██╔═══██╗██╔══██╗
+██║   ██║███████║██║   ██║███████║
+██║   ██║██╔══██║██║▄▄ ██║██╔══██║
+╚██████╔╝██║  ██║╚██████╔╝██║  ██║
+ ╚═════╝ ╚═╝  ╚═╝ ╚══▀▀═╝ ╚═╝  ╚═╝
+```
 
-A **prompt and skill pack** for Claude Code, Cursor, GitHub Copilot, Codex and other agents, not a standalone executable service. Fourteen `uaqa-*` skills, a constitution, YAML profiles/domains, JSON schemas, and Python helpers (~500 lines) define a **spec-driven QA pipeline**: intake → gaps → sources → review → plan/RTM → cases → regression → agentic evals → run → investigate → sign-off → optional bridge to a **post-fix validation** skill you install separately.
+### Universal Agentic QA Agent
 
-The LLM follows the markdown instructions; Python handles paths, progress (`qa_flow.py`), and schema validation (`validate_artifacts.py`).
+**Spec-driven QA for AI coding agents** — requirements, traceability, test design, evidence, and sign-off, in files your team (and CI) can validate.
 
-## Capabilities
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](scripts/python/requirements.txt)
+[![CI](https://img.shields.io/github/actions/workflow/status/nhase13-spec/Agentic_QA_Agent/ci.yml?branch=main&label=CI)](https://github.com/nhase13-spec/Agentic_QA_Agent/actions)
 
-| Capability | Skill | Primary artifacts |
-|------------|--------|-------------------|
-| Tool preflight & scope | `uaqa-intake` | `preflight/status.json`, `checklists/intake-complete.json` |
-| Figma / UX review | `uaqa-intake --only FIG` | `design/ux-*.json` |
-| Requirement gap analysis | `uaqa-analyze` | `analysis/gaps.json` |
-| Multi-source requirements | `uaqa-sources` | `sources/parsed.json` |
-| Spec & PR risk review | `uaqa-review` | `analysis/risks.json` |
-| Test plan & RTM | `uaqa-plan` | `test-plan.md`, `traceability/rtm.csv` |
-| Scenarios & cases | `uaqa-checklist` | `checklists/scenarios.json`, `test-cases/cases.json` |
-| Regression impact | `uaqa-regression` | `analysis/regression-impact.md` |
-| Agentic AI testing | `uaqa-agentic` | `test-cases/agentic-eval.json` |
-| Execution | `uaqa-run` | `execution/summary.json` |
-| Defect analysis | `uaqa-investigate` | `execution/investigation-*.md` |
-| Sign-off | `uaqa-signoff` | `signoff/package.md` |
-| Post-fix validation bridge | `uaqa-bridge` | `signoff/bridge-handoff.md` |
+[Quick start](#quick-start) · [Pipeline](#the-pipeline) · [Example](#example-feature) · [Portability](PORTABILITY.md) · [Compare to execution-first boilerplates](#not-a-playwright-framework)
+
+</div>
+
+---
+
+## What this is (and is not)
+
+| | |
+|---|---|
+| **It is** | A **skill pack + artifact layout** for [Claude Code](https://docs.anthropic.com/en/docs/claude-code), [Cursor](https://cursor.com), [GitHub Copilot](https://github.com/features/copilot), [Codex](https://developers.openai.com/codex/), and other agents that follow [Agent Skills](https://agentskills.io)-style `SKILL.md` files. |
+| **It is not** | A test runner, a TMS, or a Playwright framework. The agent reads the skills; **~500 lines of Python** only resolve paths, suggest the next stage, and **prove your JSON/RTM pack is consistent**. |
+
+**14 `uaqa-*` skills** · **constitution & gates** · **JSON schemas** · **strict validator** (100+ cross-checks on the demo feature) · optional **bridge** to your own post-fix validation skill.
+
+---
+
+## The pipeline
+
+```mermaid
+flowchart LR
+  intake[intake] --> analyze[analyze]
+  analyze --> sources[sources]
+  sources --> review[review]
+  review --> plan[plan + RTM]
+  plan --> checklist[cases]
+  checklist --> regression[regression]
+  regression --> agentic[agentic evals]
+  agentic --> run[run]
+  run --> signoff[signoff]
+  signoff --> bridge[bridge optional]
+```
+
+| Stage | Invoke | You get |
+|-------|--------|---------|
+| Tools & scope | `/uaqa-intake` | `spec.md`, `intake-complete.json` |
+| Gap analysis | `/uaqa-analyze` | `analysis/gaps.json` |
+| Sources & drift | `/uaqa-sources` | `sources/parsed.json` |
+| Spec + change risk | `/uaqa-review` | `analysis/risks.json` |
+| Plan & traceability | `/uaqa-plan` | `test-plan.md`, `traceability/rtm.csv` |
+| Scenarios & cases | `/uaqa-checklist` | `scenarios.json`, `cases.json` |
+| Regression impact | `/uaqa-regression` | `regression-impact.md` |
+| LLM / agent evals | `/uaqa-agentic` | `agentic-eval.json`, rubrics |
+| Execution evidence | `/uaqa-run` | `execution/summary.json`, `execution/agentic/results.json` |
+| Failure triage | `/uaqa-investigate` | `investigation-*.md` |
+| Sign-off | `/uaqa-signoff` | `signoff/package.md` |
+| Handoff | `/uaqa-bridge` | → your `resolved_validation_skill` |
+
+**Progress anytime:** `/uaqa-next` (or `python3 scripts/python/qa_flow.py next --json`).
+
+---
 
 ## Quick start
 
@@ -31,74 +76,82 @@ git clone https://github.com/nhase13-spec/Agentic_QA_Agent.git
 cd Agentic_QA_Agent
 pip install -r scripts/python/requirements.txt
 cp .specify/qa-profile.template.yml .specify/qa-profile.yml
-# edit qa-profile.yml
+# edit hosts, MCP namespaces, optional bridge skill name
 
 python3 scripts/python/setup_qa_feature.py --name my-feature --domain general
 ```
 
-Windows: use `py -3` instead of `python3` if needed.
+On Windows, use `py -3` instead of `python3`.
 
-In Claude Code or Cursor Agent chat (in Copilot, say "Run stage uaqa-orchestrator"):
+**In the agent** (Cursor / Claude Code — Copilot: ask to run stage `uaqa-orchestrator`):
 
 ```text
 /uaqa-orchestrator
-PROJ-123 validation for the payments API — Phase B, PR #42
+PROJ-123 — Phase B, PR #42. Payments API validation.
 ```
 
-Progress: `/uaqa-next`
+Use **`continuous mode`** in the same message for fewer pauses; the agent still stops on blockers and before external writes.
 
-## Example outputs
+---
 
-See **`examples/demo-checkout/`** for a complete sample feature, including an agentic eval (validated in CI with `--strict`).
+## Example feature
 
-Live work stays under **`specs/`** (gitignored) so ticket data is not pushed by default. For an audit trail, archive `signoff/package.md`, `signoff/metadata.json`, and `execution/summary.json` to your wiki, artifact store, or a dedicated, non-ignored folder such as `audit/<release>/` (keep it separate from `examples/`) when sign-off completes.
+[`examples/demo-checkout/`](examples/demo-checkout/) is a **fictional** checkout API (`PROJ-2048`) with a full, **internally consistent** artifact set — including **agentic evals** (`AEV-*`) and sample run files.
 
-## Portability
-
-One copy of the skills lives in `.claude/skills/`, which Claude Code reads natively and Cursor and VS Code Copilot load for compatibility. Details, install commands, and the generic playbook are in **[PORTABILITY.md](PORTABILITY.md)**.
-
-| Environment | Skills | Instructions |
-|-------------|--------|--------------|
-| **Claude Code** | `.claude/skills/` | `CLAUDE.md` |
-| **Cursor** | `.claude/skills/` (or install to `.cursor/skills/`) | `.cursor/rules/`, `AGENTS.md` |
-| **GitHub Copilot** | `.claude/skills/` (or install to `.github/skills/`) | `.github/copilot-instructions.md` |
-| **Codex** | install to `.agents/skills/` | `AGENTS.md` |
-| **Anything else** | none | attach `docs/generic-playbook.md` |
+CI runs:
 
 ```bash
-python3 scripts/python/install_skills.py --target claude,copilot --with-runtime --project-root /path/to/project
-python3 scripts/python/build_playbook.py --check
+python3 scripts/python/validate_artifacts.py \
+  --feature-dir examples/demo-checkout --strict --warnings-as-errors
 ```
 
-## Per-team customization
+Your real work lives under **`specs/`** (gitignored). Archive finished sign-off to `audit/<release>/` or your wiki when you need a versioned audit trail.
+
+---
+
+## Why teams use this
+
+- **SDD-first** — FR/SC trace to cases and RTM; gaps and differences are recorded, not assumed.
+- **Evidence discipline** — ledger ids, no fabricated PASS/FAIL without proof paths.
+- **Agentic apps** — rubrics, `must_not`, sample files checked against `sample_size`.
+- **Portable** — no product baked in; configure `.specify/qa-profile.yml` and domain YAML.
+- **CI-enforced** — Ubuntu / macOS / Windows × Python 3.10 & 3.12; **84** unit tests.
+
+Full tool matrix and install into other repos: **[PORTABILITY.md](PORTABILITY.md)** · generic single-file playbook: `python3 scripts/python/build_playbook.py`
+
+---
+
+## Customize per team
 
 | File | Purpose |
 |------|---------|
-| `.specify/qa-profile.yml` | Issue tracker URLs, Figma MCP namespace, `bridge_after_signoff_skill` |
-| `.specify/domains/*.yml` | `required_tools`, `scenario_prefixes`, `extensions.resolved_validation_skill` |
+| `.specify/qa-profile.yml` | Issue tracker, Figma MCP, `bridge_after_signoff_skill` |
+| `.specify/domains/*.yml` | Tools, scenario prefixes, `extensions.resolved_validation_skill` |
+| `kickoff.json` | **Phase A/B/C** (authoritative) |
 
-**Phase A/B/C** is authoritative in **`kickoff.json`** (not duplicated in `feature.json`).
+---
 
-### Post-fix validation bridge
-
-Set `bridge_after_signoff_skill` or `extensions.resolved_validation_skill` to the skill **name** you already installed (e.g. your org's issues-validation pack). UAQA ends at sign-off; that skill owns tracker writes.
-
-## Scripts
+## Scripts cheatsheet
 
 ```bash
-python3 scripts/python/check_prerequisites.py --paths-only --json
 python3 scripts/python/qa_flow.py next --json
-python3 scripts/python/validate_artifacts.py --feature-dir specs/001-my-feature
-python3 scripts/python/validate_artifacts.py --feature-dir specs/001-my-feature --strict --warnings-as-errors
+python3 scripts/python/validate_artifacts.py --feature-dir specs/YOUR-FEATURE --strict --warnings-as-errors
 python3 -m unittest discover -s scripts/python/tests -v
+python3 scripts/python/install_skills.py --target claude,cursor --with-runtime --project-root /path/to/app
 ```
 
-`validate_artifacts.py` checks JSON Schemas, then cross-artifact consistency: rollup vs case outcomes, evidence files exist (paths, URLs or ledger ids), RTM/case/scenario/ledger references, RTM status vs execution outcome, and agentic sample counts vs `sample_size` and outcome. Flags: `--strict` (required files must exist; the optional agentic phase is excluded), `--warnings-as-errors`, `--schema-only` (skip consistency).
+Validator flags: `--strict` · `--warnings-as-errors` · `--schema-only`
 
-## CI
+---
 
-GitHub Actions runs unit tests, validates `examples/demo-checkout` with `--strict --warnings-as-errors`, and checks that `docs/generic-playbook.md` is current.
+## Not a Playwright framework
+
+If you need **browser automation, KATA tests, and Jira/Xray sync**, use an execution-first boilerplate (e.g. [agentic-qa-boilerplate](https://github.com/upex-galaxy/agentic-qa-boilerplate)) **alongside** or **after** UAQA.
+
+**UAQA owns the spec pack; they own the runners.** Many teams run UAQA for story/PR QA, then automate elsewhere.
+
+---
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) · use, fork, and adapt freely.
