@@ -64,3 +64,4 @@ Cursor and VS Code Copilot read `.claude/skills/` as well as their own folder. I
 - `$ARGUMENTS` in `uaqa-intake` is substituted by tools that support it. Elsewhere, the assistant treats the text after the stage name as the input.
 - The helper scripts are optional conveniences. Without them, follow Appendix E of the playbook to see which file proves each stage is done.
 - Agentic eval results live in **`execution/agentic/results.json`**, not in `execution/summary.json` (case ids only). When `test-cases/agentic-eval.json` exists, strict validation requires the agentic results file.
+- Post-fix validation after UAQA sign-off: configure `bridge_after_signoff_skill` / `extensions.resolved_validation_skill` and read **[docs/post-fix-bridge.md](docs/post-fix-bridge.md)**.
